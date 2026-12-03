@@ -53,6 +53,18 @@ module Keela
       usage_regex(name).match?(source.text)
     end
 
+    # Whether +name+ is certainly used in +source+, decided without scanning
+    # the source for this one name (typically a Set lookup in a token index
+    # that #prepare built).
+    #
+    # An override must only return true when #used? would return true. False
+    # means "not known", and the scanner then asks #used?, so a strategy whose
+    # index covers only the common shapes of name stays exact.
+    #
+    def known_used?(_name, _source)
+      false
+    end
+
     # Force any derived Keela::Source view this strategy needs in #used?.
     #
     # The scanner calls this once before it forks its workers, so the views are

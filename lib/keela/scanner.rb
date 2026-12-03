@@ -258,10 +258,15 @@ module Keela
 
       progress_label = show_progress ? "Checking #{strategy.name}" : nil
 
-      unused = Parallel.flat_map(definitions, progress: progress_label) do |definition|
-        # Check if marked as used by additional detection
-        next [] if additional_used.include?(definition[:name])
+      # Settle what the strategy's token index already proves used here in the
+      # parent: a Set lookup is far cheaper than shipping the definition to a
+      # worker. Only the rest needs the per-definition #used? scan.
+      #
+      candidates = definitions.reject do |definition|
+        additional_used.include?(definition[:name]) || strategy.known_used?(definition[:name], source)
+      end
 
+      unused = Parallel.flat_map(candidates, progress: progress_label) do |definition|
         strategy.used?(definition[:name], source) ? [] : definition
       end
 
