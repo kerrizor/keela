@@ -49,6 +49,20 @@ module Keela
         /(?<![A-Z0-9_])#{Regexp.quote(name)}(?![A-Z0-9_])(?!\s*=(?![=>]))/
       end
 
+      # Every whole run of [A-Z0-9_] that #usage_regex would accept: not
+      # followed by an assignment. The run is maximal, so it is exactly the
+      # literal #usage_regex looks for.
+      #
+      TOKEN_PATTERN = /(?<![A-Z0-9_])[A-Z0-9_]+(?![A-Z0-9_])(?!\s*=(?![=>]))/
+
+      def prepare(source)
+        source.token_set(TOKEN_PATTERN)
+      end
+
+      def known_used?(name, source)
+        source.token_set(TOKEN_PATTERN).include?(name)
+      end
+
       def skip_comments?
         true
       end

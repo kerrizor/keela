@@ -114,8 +114,29 @@ module Keela
         /(?<!:)(?<!delegate\s)(?<![a-z_])#{Regexp.quote(name)}(?!\w)/i
       end
 
+      # Whole words of the folded source that the folded #usage_regex matches:
+      # not after ":" or "delegate ", plus a trailing ? or ! when a non-word
+      # character or the end of the source comes after it.
+      #
+      TOKEN_PATTERN = /(?<![A-Za-z0-9_])(?<!:)(?<!delegate\s)[A-Za-z0-9_]+(?:[?!](?![A-Za-z0-9_]))?/
+
       def prepare(source)
-        source.fold_preserves_matching?
+        source.token_set(TOKEN_PATTERN, folded: true) if source.fold_preserves_matching?
+      end
+
+      # Only where #used? would match against the folded source. A token
+      # "foo?" matches the folded #usage_regex for "foo?" and, as ? is a
+      # non-word character, for "foo" too.
+      #
+      def known_used?(name, source)
+        return false unless name.ascii_only? && source.fold_preserves_matching?
+
+        folded_name = name.downcase(:fold)
+        tokens = source.token_set(TOKEN_PATTERN, folded: true)
+        return true if tokens.include?(folded_name)
+        return false if folded_name.end_with?("?", "!")
+
+        tokens.include?("#{folded_name}?") || tokens.include?("#{folded_name}!")
       end
 
       # Equivalent to matching #usage_regex, with the case folding moved from

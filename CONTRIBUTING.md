@@ -151,6 +151,7 @@ end
 | `usage_regex(name)` | Yes | Regex to detect usage of the given name |
 | `skip_comments?` | No | Whether to skip `#` comment lines (default: `false`) |
 | `extract_definitions_from_file(filepath, lines)` | No | Custom file parsing (e.g., for YAML). Return `nil` for default line-by-line parsing |
+| `known_used?(name, source)` | No | Fast path: return `true` only when `used?` would also return `true` (e.g., a `Set` lookup in a token index built in `prepare`). `false` falls back to `used?` (default: always `false`) |
 
 ## Questions?
 
