@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Usage detection is about 9× cheaper in CPU on large codebases, with an unchanged report.** Each strategy used to match one regexp per definition against the whole concatenated source, so a run cost N definitions × the codebase. The methods, constants, scopes, attributes and delegations strategies now scan the source once for every token their usage regexp could accept and settle a definition with a `Set` lookup. Names the index can't vouch for (setters, operators, and names that really are unused) still go through the per-name regexp, so the result is exact. A new `Strategy#known_used?` hook carries this, and it may only return true where `#used?` would. On the GitLab monolith, `--type all,partials` went from 226 s to 24 s of CPU, and from 126 s to 29 s of wall time on 2 cores
+
 ## [0.6.0] - 2026-10-30
 
 ### Added
