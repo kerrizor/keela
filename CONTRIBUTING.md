@@ -153,6 +153,20 @@ end
 | `extract_definitions_from_file(filepath, lines)` | No | Custom file parsing (e.g., for YAML). Return `nil` for default line-by-line parsing |
 | `known_used?(name, source)` | No | Fast path: return `true` only when `used?` would also return `true` (e.g., a `Set` lookup in a token index built in `prepare`). `false` falls back to `used?` (default: always `false`) |
 
+### Keeping the token index exact
+
+The methods, constants, scopes, attributes and delegations strategies answer
+most usage checks from a token index (`TOKEN_PATTERN` plus `known_used?`)
+before `used?` ever runs. Two rules keep that index from changing a report:
+
+- **Subclassing a built-in strategy:** if you override `usage_regex` or `used?`,
+  override `known_used?` too. Returning `false` is always safe. Otherwise the
+  inherited index can mark names as used that your new rules would reject.
+- **Changing a built-in strategy's `usage_regex`:** update its `TOKEN_PATTERN`
+  to match, and add any new guard text (a new lookbehind keyword, say) to
+  `FRAGMENTS` in `test/keela/token_index_test.rb` so the randomized test
+  exercises it.
+
 ## Questions?
 
 Open an issue if you have questions or want to discuss a feature before implementing it.
