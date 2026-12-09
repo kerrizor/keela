@@ -1082,12 +1082,24 @@ class ScannerUsageDetectionTest < Minitest::Test
     always_used = Class.new(Keela::Strategies::Methods) do
       def used?(_definition_name, _source) = true
     end.new
+    # #known_used? is only a shortcut for names #used? would accept, so a
+    # strategy that never finds a usage must not claim one in its index either.
     never_used = Class.new(Keela::Strategies::Methods) do
       def used?(_definition_name, _source) = false
+      def known_used?(_definition_name, _source) = false
     end.new
 
     assert_empty unused_names_with(always_used)
     assert_equal %w[unused_method used_method], unused_names_with(never_used).sort
+  end
+
+  def test_skips_used_for_names_the_index_already_knows_are_used
+    indexed = Class.new(Keela::Strategies::Methods) do
+      def used?(_definition_name, _source) = false
+      def known_used?(definition_name, _source) = definition_name == "used_method"
+    end.new
+
+    assert_equal %w[unused_method], unused_names_with(indexed)
   end
 
   def test_prepares_the_same_source_it_then_matches_against

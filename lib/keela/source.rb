@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "set"
+
 module Keela
   # The concatenated source that usage detection is matched against, plus
   # lazily-derived views of it.
@@ -80,6 +82,23 @@ module Keela
     #
     def folded
       @folded ||= text.downcase(:fold)
+    end
+
+    # The distinct strings +pattern+ matches in #text (or in #folded when
+    # +folded+ is true), collected in one pass and memoized per pattern.
+    #
+    # Strategies use this to answer "is this name used?" with a Set lookup
+    # instead of a regexp scan of the whole source per definition. One scan of
+    # the source costs about as much as a handful of per-name checks, and a run
+    # makes tens of thousands of them.
+    #
+    def token_set(pattern, folded: false)
+      @token_sets ||= {}
+      @token_sets[[pattern, folded]] ||= begin
+        tokens = Set.new
+        (folded ? self.folded : text).scan(pattern) { |token| tokens << token }
+        tokens
+      end
     end
 
     # Whether matching a folded ASCII literal against #folded decides exactly

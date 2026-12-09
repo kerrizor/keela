@@ -56,6 +56,26 @@ module Keela
         usage_regexes(name).any? { |regex| regex.match?(source.text) }
       end
 
+      # Whole words that the bare-reference pattern of #usage_regexes matches:
+      # not after ":" or an attr_* declaration. That pattern also matches a name
+      # inside a longer word after an uppercase letter or digit (fooName for
+      # "ame"); the index leaves that case to #used?.
+      #
+      TOKEN_PATTERN = /(?<![A-Za-z0-9_])(?<!:)(?<!attr_accessor\s)(?<!attr_reader\s)(?<!attr_writer\s)[A-Za-z0-9_]+/
+
+      # Instance-variable references, "@" included, for the second pattern.
+      IVAR_TOKEN_PATTERN = /@[A-Za-z0-9_]+/
+
+      def prepare(source)
+        source.token_set(TOKEN_PATTERN)
+        source.token_set(IVAR_TOKEN_PATTERN)
+      end
+
+      def known_used?(name, source)
+        source.token_set(TOKEN_PATTERN).include?(name) ||
+          source.token_set(IVAR_TOKEN_PATTERN).include?("@#{name}")
+      end
+
       def skip_comments?
         true
       end
