@@ -14,8 +14,11 @@ class TokenIndexTest < Minitest::Test
   FRAGMENTS = [
     "foo", "foo", "bar", "Foo", "FOO", "FOO_BAR", "BAR", "x", "X", "1", "_",
     "def ", "def self.", "self.", ".", ":", "::", "@", "@@", "?", "!", "=", "==", "=>", " =", " ", "  ",
-    "\t", "\n", "(", ")", ",", "scope :", " scope :", "has_scope :", "attr_reader ", "attr_accessor ",
-    "attr_writer ", "delegate ", "Delegate ", "\u00E9", "\u212A", "\u017F", "\u00DF"
+    "\t", "\r", "\n", "\u00A0", "(", ")", ",",
+    "scope :", " scope :", "\tscope :", "has_scope :",
+    "attr_reader ", "attr_reader\t", "attr_accessor ", "attr_accessor\t", "attr_writer ", "attr_writer\t",
+    "delegate ", "delegate\t", "Delegate ",
+    "\u00E9", "\u212A", "\u017F", "\u00DF"
   ].freeze
 
   NAMES = %w[foo foo? foo! bar Foo FOO FOO_BAR BAR x X fooFOO barfoo foo_bar 1 _ self.foo].freeze
@@ -62,6 +65,11 @@ class TokenIndexTest < Minitest::Test
     %w[bar baz qux qux? quux self.quux].each { |name| assert strategy.known_used?(name, source), name }
     refute strategy.known_used?("foo", source), "a definition alone is not a usage"
     refute strategy.known_used?("foo=", source), "setters are left to used?"
+
+    class_method_only = Keela::Source.new("def self.foo\nend\n")
+    strategy.prepare(class_method_only)
+    refute strategy.known_used?("foo", class_method_only), "def self.foo alone is not a usage"
+    refute strategy.known_used?("self.foo", class_method_only), "def self.foo alone is not a usage"
   end
 
   def test_constants_index_ignores_assignments
@@ -72,5 +80,28 @@ class TokenIndexTest < Minitest::Test
     refute strategy.known_used?("MAX", source)
     assert strategy.known_used?("LIMIT", source)
     assert strategy.known_used?("OPTS", source)
+  end
+
+  def test_scopes_index_distinguishes_definitions_from_has_scope
+    strategy = Keela::Strategies::Scopes.new
+    source = Keela::Source.new("  scope :inactive, -> {}\nhas_scope :active\nUser.published\n")
+    strategy.prepare(source)
+
+    refute strategy.known_used?("inactive", source), "an indented scope definition is not a usage"
+    assert strategy.known_used?("active", source), "has_scope :active counts as a usage"
+    assert strategy.known_used?("published", source)
+  end
+
+  def test_attributes_index_covers_bare_and_ivar_references
+    strategy = Keela::Strategies::Attributes.new
+
+    unused_source = Keela::Source.new("attr_reader :name\nusername = 1\n")
+    strategy.prepare(unused_source)
+    refute strategy.known_used?("name", unused_source), "attr_reader :name and username are not usages of name"
+
+    used_source = Keela::Source.new("attr_reader :name\n@name\nobj.role\n")
+    strategy.prepare(used_source)
+    assert strategy.known_used?("name", used_source), "@name counts as a usage"
+    assert strategy.known_used?("role", used_source)
   end
 end
