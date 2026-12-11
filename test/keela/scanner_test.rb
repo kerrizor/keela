@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 class ScannerTest < Minitest::Test
   def setup
@@ -122,6 +123,188 @@ class ScannerClassMethodsTest < Minitest::Test
 
     # Source files should still be the preloaded ones (not replaced by disk files)
     assert_equal preloaded, scanner.source_files
+  end
+end
+
+# Scanner.glob_source_files must return exactly what globbing every pattern
+# once per extension returns: the same files, the same duplicates, and the same
+# extension-major order, because that order flows into the concatenated source.
+# Every test compares against Dir.glob(Scanner.build_file_globs(config)) on the
+# same tree.
+#
+class ScannerGlobSourceFilesTest < Minitest::Test
+  FILES = %w[
+    app/models/user.rb
+    app/models/LEGACY.RB
+    app/models/notes.txt
+    app/models/.hidden.rb
+    app/.cache/cached.rb
+    app/views/users/show.html.haml
+    app/views/users/index.html.erb
+    app/views/users/_form.html.haml
+    ee/app/models/ee_user.rb
+    ee/app/views/ee/show.html.haml
+    lib/utils.rb
+    lib/tasks/cleanup.rake
+    lib/templates/feed.builder
+    config/routes.rb
+    config/initializers/setup.rb
+    domains/billing/app/models/invoice.rb
+    domains/billing/ee/lib/billing/sync.rb
+    domains/billing/lib/views/receipt.html.erb
+    vendor/engine/app/models/widget.rb
+    vendor/engine/app/views/widget.html.haml
+    Rakefile
+  ].freeze
+
+  def setup
+    @tmpdir = Dir.mktmpdir
+    @original_dir = Dir.pwd
+    Dir.chdir(@tmpdir)
+
+    FILES.each do |path|
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, "# #{path}\n")
+    end
+  end
+
+  def teardown
+    Dir.chdir(@original_dir)
+    FileUtils.rm_rf(@tmpdir)
+  end
+
+  def test_matches_per_extension_globs_with_default_patterns
+    config = Keela::Configuration.new
+
+    assert_same_as_per_extension_globs(config)
+  end
+
+  def test_matches_per_extension_globs_with_include_patterns
+    config = Keela::Configuration.new
+    config.include_patterns = ["vendor/**/*.%<ext>s", "{ee/,}app/**/*.%<ext>s"]
+
+    assert_same_as_per_extension_globs(config)
+  end
+
+  # The shape of the GitLab monolith's .keela/config.yml: brace alternatives in
+  # the directory part, a wildcard directory, and five extensions.
+  def test_matches_per_extension_globs_with_brace_patterns
+    config = Keela::Configuration.new
+    config.extensions = %w[rb haml erb builder rake]
+    config.directory_patterns = [
+      "{ee/,}app/**/*.%<ext>s",
+      "{ee/,}config/**/*.%<ext>s",
+      "{ee/,}lib/**/*.%<ext>s",
+      "domains/*/{ee/,}{app,lib}/**/*.%<ext>s"
+    ]
+
+    assert_same_as_per_extension_globs(config)
+  end
+
+  def test_returns_files_in_extension_major_order
+    config = Keela::Configuration.new
+    config.include_patterns = ["vendor/**/*.%<ext>s"]
+
+    extensions = Keela::Scanner.glob_source_files(config).map { |filename| File.extname(filename).downcase }
+
+    assert_equal %w[.rb .haml .erb], extensions.chunk_while { |a, b| a == b }.map(&:first)
+  end
+
+  # Dir.glob returns a directory whose name matches the pattern, so the filter
+  # has to keep it too.
+  def test_keeps_directories_named_like_source_files
+    FileUtils.mkdir_p("app/models/concern.rb")
+    File.write("app/models/concern.rb/inner.rb", "")
+
+    filenames = Keela::Scanner.glob_source_files(Keela::Configuration.new)
+
+    assert_includes filenames, "app/models/concern.rb"
+    assert_includes filenames, "app/models/concern.rb/inner.rb"
+    assert_same_as_per_extension_globs(Keela::Configuration.new)
+  end
+
+  def test_skips_dotfiles_and_hidden_directories_like_dir_glob
+    filenames = Keela::Scanner.glob_source_files(Keela::Configuration.new)
+
+    refute_includes filenames, "app/models/.hidden.rb"
+    refute_includes filenames, "app/.cache/cached.rb"
+  end
+
+  def test_walks_each_unique_pattern_once
+    config = Keela::Configuration.new
+    config.include_patterns = ["vendor/**/*.%<ext>s", "app/**/*.%<ext>s"]
+    expected = Dir.glob(Keela::Scanner.build_file_globs(config))
+
+    globbed = []
+    glob = Dir.method(:glob)
+    spy = lambda do |pattern, *args, **kwargs|
+      globbed << pattern
+      glob.call(pattern, *args, **kwargs)
+    end
+    filenames = Dir.stub(:glob, spy) { Keela::Scanner.glob_source_files(config) }
+
+    assert_equal %w[app/**/*.* lib/**/*.* config/**/*.* vendor/**/*.*], globbed
+    assert_equal expected, filenames
+  end
+
+  def test_returns_nothing_without_extensions
+    config = Keela::Configuration.new
+    config.extensions = []
+
+    assert_empty Keela::Scanner.glob_source_files(config)
+    assert_same_as_per_extension_globs(config)
+  end
+
+  # A pattern without %<ext>s globs the same way for every extension, so it
+  # contributes its files once per extension, as Dir.glob over the expanded
+  # globs does.
+  def test_handles_patterns_without_extension_placeholder
+    config = Keela::Configuration.new
+    config.include_patterns = ["Rakefile", "config/routes.rb", "missing.rb"]
+
+    filenames = Keela::Scanner.glob_source_files(config)
+
+    assert_equal 3, filenames.count("Rakefile")
+    refute_includes filenames, "missing.rb"
+    assert_same_as_per_extension_globs(config)
+  end
+
+  def test_load_source_files_applies_exclude_patterns_and_keeps_order
+    config = Keela::Configuration.new
+    config.include_patterns = ["vendor/**/*.%<ext>s", "app/**/*.%<ext>s"]
+    config.exclude_patterns = ["app/views/**/_*", "vendor/**/*.haml"]
+
+    expected = Dir.glob(Keela::Scanner.build_file_globs(config)).uniq.reject do |filename|
+      Keela::Scanner.excluded_file?(filename, config)
+    end
+
+    assert_equal expected, Keela::Scanner.load_source_files(configuration: config).keys
+    refute_includes expected, "app/views/users/_form.html.haml"
+    refute_includes expected, "vendor/engine/app/views/widget.html.haml"
+  end
+
+  def test_instance_load_source_files_matches_class_method
+    config = Keela::Configuration.new
+    config.include_patterns = ["vendor/**/*.%<ext>s"]
+    config.exclude_patterns = ["app/views/**/_*"]
+
+    expected = Keela::Scanner.load_source_files(configuration: config)
+    scanner = Keela::Scanner.new(strategy: Keela::Strategies::Methods.new, configuration: config)
+    scanner.send(:load_source_files)
+
+    assert_equal expected, scanner.source_files
+    assert_equal expected.keys, scanner.source_files.keys
+  end
+
+  private
+
+  # On a case-insensitive filesystem (macOS) Dir.glob also returns
+  # app/models/LEGACY.RB for *.rb, so this also checks the filter folds case
+  # exactly when the filesystem does.
+  def assert_same_as_per_extension_globs(config)
+    expected = Dir.glob(Keela::Scanner.build_file_globs(config))
+
+    assert_equal expected, Keela::Scanner.glob_source_files(config)
   end
 end
 

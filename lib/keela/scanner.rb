@@ -15,9 +15,8 @@ module Keela
     # Returns a hash of { filename => [lines] }.
     def self.load_source_files(configuration: Keela.configuration)
       source_files = {}
-      file_globs = build_file_globs(configuration)
 
-      Dir.glob(file_globs).each do |filename|
+      glob_source_files(configuration).each do |filename|
         next if excluded_file?(filename, configuration)
 
         source_files[filename] = File.readlines(filename)
@@ -33,6 +32,59 @@ module Keela
         all_patterns.map { |pattern| format(pattern, ext: ext) }
       end
     end
+
+    # Return the same filenames, in the same order, as
+    # Dir.glob(build_file_globs(configuration)), but walk each pattern's
+    # directory tree once instead of once per extension.
+    #
+    # Each pattern is globbed with "*" in place of the extension, and the result
+    # is filtered once per extension with File.fnmatch?. A brace glob such as
+    # *.{rb,haml,erb} would not help: Dir.glob expands braces before it walks,
+    # so it still walks the tree once per extension.
+    #
+    # The order is extension-major (every .rb across all patterns, then every
+    # .haml, and so on), because that order flows into the concatenated source.
+    #
+    def self.glob_source_files(configuration)
+      return [] if configuration.extensions.empty?
+
+      patterns = configuration.directory_patterns + configuration.include_patterns
+      walks = patterns.uniq.to_h do |pattern|
+        filenames = Dir.glob(format(pattern, ext: "*"))
+        [pattern, [filenames, fnmatch_flags_for(filenames)]]
+      end
+
+      configuration.extensions.flat_map do |ext|
+        patterns.flat_map do |pattern|
+          glob = format(pattern, ext: ext)
+          filenames, flags = walks[pattern]
+          filenames.select { |filename| File.fnmatch?(glob, filename, flags) }
+        end
+      end
+    end
+
+    # Dir.glob matches case-insensitively on a case-insensitive filesystem (the
+    # macOS default), so app/**/*.rb also returns USER.RB there. The filter has
+    # to fold case too in that case, or it drops files the glob returned. Probe
+    # one walked path: on such a filesystem, the path with its ASCII letters
+    # swapped to the other case names the same file.
+    #
+    def self.fnmatch_flags_for(filenames)
+      flags = File::FNM_PATHNAME | File::FNM_EXTGLOB
+      sample = filenames.find { |filename| filename.match?(/[A-Za-z]/) }
+      return flags unless sample && same_file?(sample, sample.tr("A-Za-z", "a-zA-Z"))
+
+      flags | File::FNM_CASEFOLD
+    end
+
+    def self.same_file?(path, other_path)
+      stat = File.lstat(path)
+      other_stat = File.lstat(other_path)
+      stat.dev == other_stat.dev && stat.ino == other_stat.ino
+    rescue SystemCallError
+      false
+    end
+    private_class_method :fnmatch_flags_for, :same_file?
 
     def self.excluded_file?(filename, configuration)
       return false if configuration.exclude_patterns.empty?
@@ -102,11 +154,7 @@ module Keela
     end
 
     def file_globs
-      all_patterns = configuration.directory_patterns + configuration.include_patterns
-
-      configuration.extensions.flat_map do |ext|
-        all_patterns.map { |pattern| format(pattern, ext: ext) }
-      end
+      self.class.build_file_globs(configuration)
     end
 
     private
@@ -140,19 +188,7 @@ module Keela
     def load_source_files
       return if @source_files_preloaded
 
-      Dir.glob(file_globs).each do |filename|
-        next if excluded_file?(filename)
-
-        @source_files[filename] = File.readlines(filename)
-      end
-    end
-
-    def excluded_file?(filename)
-      return false if configuration.exclude_patterns.empty?
-
-      configuration.exclude_patterns.any? do |pattern|
-        File.fnmatch?(pattern, filename, File::FNM_PATHNAME | File::FNM_EXTGLOB)
-      end
+      @source_files = self.class.load_source_files(configuration: configuration)
     end
 
     def find_definitions
