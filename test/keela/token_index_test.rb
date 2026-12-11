@@ -21,7 +21,7 @@ class TokenIndexTest < Minitest::Test
     "\u00E9", "\u212A", "\u017F", "\u00DF"
   ].freeze
 
-  NAMES = %w[foo foo? foo! bar Foo FOO FOO_BAR BAR x X fooFOO barfoo foo_bar 1 _ self.foo].freeze
+  NAMES = %w[foo foo? foo! bar Foo FOO FOO_BAR BAR x X fooFOO barfoo foo_bar 1 _ self.foo foo= self.foo= x= _=].freeze
 
   STRATEGIES = [
     Keela::Strategies::Methods, Keela::Strategies::Constants, Keela::Strategies::Scopes,
@@ -64,12 +64,59 @@ class TokenIndexTest < Minitest::Test
 
     %w[bar baz qux qux? quux self.quux].each { |name| assert strategy.known_used?(name, source), name }
     refute strategy.known_used?("foo", source), "a definition alone is not a usage"
-    refute strategy.known_used?("foo=", source), "setters are left to used?"
+    refute strategy.known_used?("foo=", source), "a definition alone is not a setter usage"
 
     class_method_only = Keela::Source.new("def self.foo\nend\n")
     strategy.prepare(class_method_only)
     refute strategy.known_used?("foo", class_method_only), "def self.foo alone is not a usage"
     refute strategy.known_used?("self.foo", class_method_only), "def self.foo alone is not a usage"
+  end
+
+  def test_methods_index_covers_setters
+    strategy = Keela::Strategies::Methods.new
+
+    ["obj.bar = 1\n", "bar(1)\n", "bar?\n", "bar!\n", "self.bar = 1\n"].each do |text|
+      source = Keela::Source.new(text)
+      strategy.prepare(source)
+
+      %w[bar= self.bar=].each do |name|
+        assert strategy.used?(name, source), "used? should find #{name} in #{text.inspect}"
+        assert strategy.known_used?(name, source), "known_used? should find #{name} in #{text.inspect}"
+      end
+    end
+  end
+
+  def test_methods_index_ignores_setter_definitions
+    strategy = Keela::Strategies::Methods.new
+
+    ["def foo=\nend\n", "def self.foo=\nend\n"].each do |text|
+      source = Keela::Source.new(text)
+      strategy.prepare(source)
+
+      %w[foo= self.foo=].each do |name|
+        refute strategy.used?(name, source), "#{text.inspect} alone is not a usage of #{name}"
+        refute strategy.known_used?(name, source), "#{text.inspect} alone is not a usage of #{name}"
+      end
+    end
+  end
+
+  # The token "foo" is taken at the end of the source, but the setter regexp
+  # needs a character after it.
+  def test_methods_index_leaves_setter_at_end_of_source_to_used
+    strategy = Keela::Strategies::Methods.new
+    source = Keela::Source.new("foo")
+    strategy.prepare(source)
+
+    refute strategy.used?("foo=", source)
+    refute strategy.known_used?("foo=", source)
+  end
+
+  def test_methods_index_leaves_operator_setters_to_used
+    strategy = Keela::Strategies::Methods.new
+    source = Keela::Source.new("a[1] = 2\na == b\n")
+    strategy.prepare(source)
+
+    %w[[]= ==].each { |name| refute strategy.known_used?(name, source), name }
   end
 
   def test_constants_index_ignores_assignments
