@@ -21,7 +21,9 @@ module Keela
         method_name = Regexp.quote(name.sub(/^self\./, ""))
 
         if name.end_with?("=")
-          # Setter method: match assignment usage
+          # Setter method: match assignment usage. #setter_known_used? relies on
+          # this having no left word boundary, so change both together.
+          #
           /(?<!def |def self\.)#{method_name.chomp("=")}\W=*/
         else
           # Regular method: match calls and symbol references
