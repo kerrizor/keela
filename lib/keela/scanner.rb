@@ -62,6 +62,7 @@ module Keela
         end
       end
     end
+    private_class_method :glob_source_files
 
     # Dir.glob matches case-insensitively on a case-insensitive filesystem (the
     # macOS default), so app/**/*.rb also returns USER.RB there. The filter has
@@ -76,6 +77,7 @@ module Keela
 
       flags | File::FNM_CASEFOLD
     end
+    private_class_method :fnmatch_flags_for
 
     def self.same_file?(path, other_path)
       stat = File.lstat(path)
@@ -84,7 +86,7 @@ module Keela
     rescue SystemCallError
       false
     end
-    private_class_method :fnmatch_flags_for, :same_file?
+    private_class_method :same_file?
 
     def self.excluded_file?(filename, configuration)
       return false if configuration.exclude_patterns.empty?
