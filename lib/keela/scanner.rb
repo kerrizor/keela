@@ -17,7 +17,7 @@ module Keela
       source_files = {}
 
       glob_source_files(configuration).each do |filename|
-        next if excluded_file?(filename, configuration)
+        next if excluded_file?(filename, configuration) || File.directory?(filename)
 
         source_files[filename] = File.readlines(filename)
       end

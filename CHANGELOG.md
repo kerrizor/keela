@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The methods token index now answers setter checks (`foo=`, `self.foo=`) too.** The setter usage regexp counts `foo=` as used wherever `foo` is followed by any non-word character outside a `def`, so the tokens the methods index already collects (`foo`, `foo?`, `foo!`) prove it without a new scan. A setter only ever written inside a longer word (`xfoo` for `foo=`) and operator methods (`[]=`, `==`) still go through the per-name regexp, so the report is unchanged. On the GitLab monolith this settles 266 of 269 setters, and the methods checks that fall through to the regexp drop from 574 to 308 ([#124](https://github.com/kerrizor/keela/issues/124))
 - **Loading files walks each directory pattern once instead of once per extension.** Every directory pattern used to be globbed once per extension, and each `**` walk stats the whole tree whatever extension it is looking for. Each pattern is now globbed once with `*` in place of the extension and filtered per extension with `File.fnmatch?`. The result is the same files in the same extension-major order, matched case-insensitively wherever `Dir.glob` would (a case-insensitive filesystem such as the macOS default). On the GitLab monolith (4 patterns × 5 extensions), listing the files went from 4.2 s to 1.2 s ([#125](https://github.com/kerrizor/keela/issues/125))
 
+### Fixed
+
+- **A directory named like a source file no longer crashes the scan.** `Dir.glob` returns directories too, so a directory such as `app/models/concern.rb/` matched `*.rb` and `File.readlines` raised `Errno::EISDIR`. Loading now skips directories. The files inside them are still scanned
+
 ## [0.6.0] - 2026-10-30
 
 ### Added
