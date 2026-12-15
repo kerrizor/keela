@@ -50,6 +50,30 @@ class ExclusionNormalizerTest < Minitest::Test
     assert_equal expected, strip_header(File.read("excluded.yml"))
   end
 
+  def test_sorts_partials_only_file
+    File.write("excluded.yml", <<~YAML)
+      partials:
+        "app/views/users/_form.html.haml":
+          - users/form: "form"
+        "app/views/admin/_nav.html.haml":
+          - admin/nav: "nav"
+    YAML
+
+    normalizer = Keela::ExclusionNormalizer.new("excluded.yml")
+    assert_output(/Normalized/) { assert normalizer.normalize }
+
+    expected = <<~YAML
+      ---
+      partials:
+        app/views/admin/_nav.html.haml:
+        - admin/nav: nav
+        app/views/users/_form.html.haml:
+        - users/form: form
+    YAML
+
+    assert_equal expected, strip_header(File.read("excluded.yml"))
+  end
+
   def test_sorts_legacy_flat_format_at_two_levels
     File.write("excluded.yml", <<~YAML)
       "app/models/zebra.rb":

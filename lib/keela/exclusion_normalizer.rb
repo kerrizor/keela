@@ -11,14 +11,7 @@ module Keela
   # YAML comments are not preserved (Psych drops them on load).
   #
   class ExclusionNormalizer
-    STRATEGY_MAP = {
-      methods: Strategies::Methods,
-      scopes: Strategies::Scopes,
-      constants: Strategies::Constants,
-      delegations: Strategies::Delegations,
-      attributes: Strategies::Attributes,
-      i18n_keys: Strategies::I18nKeys
-    }.freeze
+    STRATEGY_MAP = ExclusionValidator::STRATEGY_MAP
 
     attr_reader :excluded_path
 
