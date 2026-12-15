@@ -204,6 +204,8 @@ Run all strategies (default) or target specific ones with `--type`.
 
 **Note:** The `i18n_keys` and `partials` strategies are not included in `--type all`. Run them explicitly with `--type i18n_keys` or `--type partials`.
 
+**What beta means:** a beta strategy's detection can change in a minor release. As false positives get fixed it may report fewer (or different) items, so a baseline that includes `i18n_keys` or `partials` may need `--update-baseline` after an upgrade. Its config options, the CLI, and the file formats follow semantic versioning like the rest of keela.
+
 ### I18n Keys (Beta)
 
 The `i18n_keys` strategy is **beta** and may produce false positives. It cannot detect:
