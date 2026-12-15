@@ -33,17 +33,11 @@ module Keela
       end
     end
 
-    # Return the same filenames, in the same order, as
-    # Dir.glob(build_file_globs(configuration)), but walk each pattern's
-    # directory tree once instead of once per extension.
+    # Same result as Dir.glob(build_file_globs(configuration)), walking each
+    # pattern once. A brace glob such as *.{rb,haml} would not help: Dir.glob
+    # expands braces before it walks.
     #
-    # Each pattern is globbed with "*" in place of the extension, and the result
-    # is filtered once per extension with File.fnmatch?. A brace glob such as
-    # *.{rb,haml,erb} would not help: Dir.glob expands braces before it walks,
-    # so it still walks the tree once per extension.
-    #
-    # The order is extension-major (every .rb across all patterns, then every
-    # .haml, and so on), because that order flows into the concatenated source.
+    # The order is extension-major because it flows into the concatenated source.
     #
     def self.glob_source_files(configuration)
       return [] if configuration.extensions.empty?
@@ -64,11 +58,8 @@ module Keela
     end
     private_class_method :glob_source_files
 
-    # Dir.glob matches case-insensitively on a case-insensitive filesystem (the
-    # macOS default), so app/**/*.rb also returns USER.RB there. The filter has
-    # to fold case too in that case, or it drops files the glob returned. Probe
-    # one walked path: on such a filesystem, the path with its ASCII letters
-    # swapped to the other case names the same file.
+    # Dir.glob folds case on a case-insensitive filesystem (the macOS default),
+    # so the filter has to fold too, or it drops files like USER.RB.
     #
     def self.fnmatch_flags_for(filenames)
       flags = File::FNM_PATHNAME | File::FNM_EXTGLOB
