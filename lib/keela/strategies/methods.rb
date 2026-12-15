@@ -76,7 +76,7 @@ module Keela
       end
 
       def skip_comments?
-        false
+        true
       end
 
       private

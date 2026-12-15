@@ -373,7 +373,7 @@ class ScannerWithMockedFilesTest < Minitest::Test
 end
 
 class ScannerCommentHandlingTest < Minitest::Test
-  def test_methods_strategy_includes_commented_methods
+  def test_methods_strategy_skips_commented_methods
     strategy = Keela::Strategies::Methods.new
     config = Keela::Configuration.new
     scanner = Keela::Scanner.new(strategy: strategy, configuration: config)
@@ -381,16 +381,14 @@ class ScannerCommentHandlingTest < Minitest::Test
     scanner.instance_variable_set(:@source_files, {
       "app/models/user.rb" => [
         "# def old_method\n",
+        "    #     def build_audit_record_data\n",
         "def active_method\n"
       ]
     })
 
     definitions = scanner.send(:find_definitions)
 
-    # Methods strategy does NOT skip commented lines
-    assert_equal 2, definitions.size
-    assert definitions.any? { |d| d[:name] == "old_method" }
-    assert definitions.any? { |d| d[:name] == "active_method" }
+    assert_equal ["active_method"], definitions.map { |d| d[:name] }
   end
 
   def test_scopes_strategy_skips_commented_scopes

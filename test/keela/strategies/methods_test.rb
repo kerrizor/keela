@@ -11,8 +11,8 @@ class MethodsStrategyTest < Minitest::Test
     assert_equal "methods", @strategy.name
   end
 
-  def test_does_not_skip_comments
-    refute @strategy.skip_comments?
+  def test_skip_comments
+    assert @strategy.skip_comments?
   end
 
   # definition_file_pattern tests
