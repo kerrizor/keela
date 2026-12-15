@@ -75,10 +75,6 @@ module Keela
         tokens.include?("#{method_name}?") || tokens.include?("#{method_name}!")
       end
 
-      def skip_comments?
-        true
-      end
-
       private
 
       # +base+ is the setter's name without its "=".

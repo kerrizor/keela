@@ -75,10 +75,6 @@ module Keela
         source.token_set(TOKEN_PATTERN).include?(name) ||
           source.token_set(IVAR_TOKEN_PATTERN).include?("@#{name}")
       end
-
-      def skip_comments?
-        true
-      end
     end
   end
 end

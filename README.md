@@ -563,7 +563,7 @@ class CallbackStrategy < Keela::Strategy
     "callbacks"
   end
 
-  def definition_file_pattern
+  def default_definition_file_pattern
     %r{app/models}
   end
 
@@ -575,15 +575,26 @@ class CallbackStrategy < Keela::Strategy
   def usage_regex(name)
     /def #{Regexp.quote(name)}\b/
   end
-
-  def skip_comments?
-    true
-  end
 end
 
 scanner = Keela::Scanner.new(strategy: CallbackStrategy.new)
 scanner.run(force_report: true)
 ```
+
+These are the methods a strategy can implement. They are the public API and follow semantic versioning:
+
+| Method | Required | Purpose |
+|--------|----------|---------|
+| `name` | Yes | Strategy name, used for `--type`, config, and the baseline |
+| `default_definition_file_pattern` | Yes | Regexp for files that may hold definitions. Implement this, not `definition_file_pattern`, so `definition_paths` in the config can still override it |
+| `extract_definition(line)` | Yes | The name (or array of names) defined on a line, or `nil` |
+| `usage_regex(name)` | Yes | Regexp that matches a use of `name` anywhere in the source |
+| `skip_comments?` | No | Whether lines starting with `#` are skipped when finding definitions. Defaults to `true` |
+| `extract_definitions_from_file(path, lines)` | No | Definitions from a whole file, as `[{ name:, file: }]`, for definitions that aren't line-based (YAML keys, file names). Return `nil` to use `extract_definition` |
+| `additional_used_names(source_files)` | No | A `Set` of names used in ways a regexp can't express. `source_files` is `{ path => [lines] }` |
+| `detects_all_usage?` | No | Return `true` when `additional_used_names` finds every use, so the per-name `usage_regex` scan is skipped. Defaults to `false` |
+
+Other methods on `Keela::Strategy` (`used?`, `known_used?`, `prepare`) are performance hooks used by the built-in strategies. They are internal and may change in any release.
 
 ## About the Name
 

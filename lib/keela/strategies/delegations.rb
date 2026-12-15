@@ -156,10 +156,6 @@ module Keela
         folded_usage_regex(name).match?(source.folded)
       end
 
-      def skip_comments?
-        true
-      end
-
       private
 
       # Whether +line+ hands off to a continuation line: true when it ends in a
