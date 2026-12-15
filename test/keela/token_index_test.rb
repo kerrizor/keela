@@ -21,7 +21,7 @@ class TokenIndexTest < Minitest::Test
     "\u00E9", "\u212A", "\u017F", "\u00DF"
   ].freeze
 
-  NAMES = %w[foo foo? foo! bar Foo FOO FOO_BAR BAR x X fooFOO barfoo foo_bar 1 _ self.foo foo= self.foo= x= _=].freeze
+  NAMES = %w[foo foo? foo! bar Foo FOO FOO_BAR BAR x X fooFOO barfoo foo_bar 1 _ self.foo foo= self.foo= x= _= bar= FOO= 1=].freeze
 
   STRATEGIES = [
     Keela::Strategies::Methods, Keela::Strategies::Constants, Keela::Strategies::Scopes,
