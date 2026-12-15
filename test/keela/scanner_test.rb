@@ -242,7 +242,8 @@ class ScannerGlobSourceFilesTest < Minitest::Test
 
   def test_walks_each_unique_pattern_once
     config = Keela::Configuration.new
-    config.include_patterns = ["vendor/**/*.%<ext>s", "app/**/*.%<ext>s"]
+    config.include_patterns = ["vendor/**/*.%<ext>s", config.directory_patterns.first]
+    patterns = config.directory_patterns + config.include_patterns
     expected = Dir.glob(Keela::Scanner.build_file_globs(config))
 
     globbed = []
@@ -253,7 +254,8 @@ class ScannerGlobSourceFilesTest < Minitest::Test
     end
     filenames = Dir.stub(:glob, spy) { Keela::Scanner.send(:glob_source_files, config) }
 
-    assert_equal %w[app/**/*.* lib/**/*.* config/**/*.* vendor/**/*.*], globbed
+    assert_equal patterns.uniq.map { |pattern| format(pattern, ext: "*") }, globbed
+    assert_operator patterns.uniq.size, :<, patterns.size
     assert_equal expected, filenames
   end
 
