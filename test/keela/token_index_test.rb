@@ -117,6 +117,7 @@ class TokenIndexTest < Minitest::Test
     strategy.prepare(source)
 
     %w[[]= ==].each { |name| refute strategy.known_used?(name, source), name }
+    assert strategy.used?("==", source), "used? finds what the index leaves to it"
   end
 
   def test_constants_index_ignores_assignments
