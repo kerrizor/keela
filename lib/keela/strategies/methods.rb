@@ -40,8 +40,6 @@ module Keela
       # ==, <=>) keep the per-name regexp.
       SIMPLE_NAME = /\A[A-Za-z0-9_]+[?!]?\z/
 
-      # A setter whose base is made of word characters (foo=). Operator methods
-      # that end in "=" ([]=, ==, !=) are not setters here.
       SETTER_NAME = /\A[A-Za-z0-9_]+=\z/
 
       # Every place the non-setter #usage_regex can match a simple name: a whole

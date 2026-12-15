@@ -100,8 +100,6 @@ class TokenIndexTest < Minitest::Test
     end
   end
 
-  # The token "foo" is taken at the end of the source, but the setter regexp
-  # needs a character after it.
   def test_methods_index_leaves_setter_at_end_of_source_to_used
     strategy = Keela::Strategies::Methods.new
     source = Keela::Source.new("foo")
