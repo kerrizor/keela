@@ -91,8 +91,7 @@ module Keela
       def setter_known_used?(base, source)
         return false if source.text.end_with?(base)
 
-        tokens = source.token_set(TOKEN_PATTERN)
-        tokens.include?(base) || tokens.include?("#{base}?") || tokens.include?("#{base}!")
+        known_used?(base, source)
       end
     end
   end
