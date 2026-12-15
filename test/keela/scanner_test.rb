@@ -223,6 +223,16 @@ class ScannerGlobSourceFilesTest < Minitest::Test
     assert_same_as_per_extension_globs(Keela::Configuration.new)
   end
 
+  def test_load_source_files_skips_directories_named_like_source_files
+    FileUtils.mkdir_p("app/models/concern.rb")
+    File.write("app/models/concern.rb/inner.rb", "")
+
+    source_files = Keela::Scanner.load_source_files(configuration: Keela::Configuration.new)
+
+    refute_includes source_files.keys, "app/models/concern.rb"
+    assert_includes source_files.keys, "app/models/concern.rb/inner.rb"
+  end
+
   def test_skips_dotfiles_and_hidden_directories_like_dir_glob
     filenames = Keela::Scanner.glob_source_files(Keela::Configuration.new)
 
