@@ -36,8 +36,13 @@ module Keela
       end
 
       # A method name made of word characters, optionally ending in ? or !.
-      # Setters and operator methods (foo=, [], <=>) keep the per-name regexp.
+      # Setters (foo=) match SETTER_NAME instead. Operator methods ([], []=,
+      # ==, <=>) keep the per-name regexp.
       SIMPLE_NAME = /\A[A-Za-z0-9_]+[?!]?\z/
+
+      # A setter whose base is made of word characters (foo=). Operator methods
+      # that end in "=" ([]=, ==, !=) are not setters here.
+      SETTER_NAME = /\A[A-Za-z0-9_]+=\z/
 
       # Every place the non-setter #usage_regex can match a simple name: a whole
       # word that does not follow "def " or "def self.", plus a trailing ? or !
@@ -55,8 +60,12 @@ module Keela
       # A token "foo" is a match of #usage_regex for "foo"; a token "foo?" is a
       # match for "foo?" and, as ? is a non-word character, for "foo" too.
       #
+      # The setter regexp for "foo=" is "foo" followed by any non-word
+      # character, so the same tokens "foo", "foo?" and "foo!" prove it used.
+      #
       def known_used?(name, source)
         method_name = name.sub(/^self\./, "")
+        return setter_known_used?(method_name.chomp("="), source) if SETTER_NAME.match?(method_name)
         return false unless SIMPLE_NAME.match?(method_name)
 
         tokens = source.token_set(TOKEN_PATTERN)
@@ -68,6 +77,22 @@ module Keela
 
       def skip_comments?
         false
+      end
+
+      private
+
+      # +base+ is the setter's name without its "=".
+      #
+      # TOKEN_PATTERN takes a word at the very end of the source as a token,
+      # but the setter regexp needs a non-word character after it.
+      # Source.from_source_files ends every non-empty source with "\n", so the
+      # guard only turns away a hand-built Source, which then goes to #used?.
+      #
+      def setter_known_used?(base, source)
+        return false if source.text.end_with?(base)
+
+        tokens = source.token_set(TOKEN_PATTERN)
+        tokens.include?(base) || tokens.include?("#{base}?") || tokens.include?("#{base}!")
       end
     end
   end
