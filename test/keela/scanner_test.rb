@@ -296,6 +296,30 @@ class ScannerGlobSourceFilesTest < Minitest::Test
     assert_equal expected.keys, scanner.source_files.keys
   end
 
+  def test_folds_case_when_the_probe_finds_a_case_insensitive_filesystem
+    filenames = Keela::Scanner.stub(:same_file?, true) do
+      Keela::Scanner.glob_source_files(Keela::Configuration.new)
+    end
+
+    assert_includes filenames, "app/models/LEGACY.RB"
+  end
+
+  def test_keeps_case_when_the_probe_finds_a_case_sensitive_filesystem
+    filenames = Keela::Scanner.stub(:same_file?, false) do
+      Keela::Scanner.glob_source_files(Keela::Configuration.new)
+    end
+
+    refute_includes filenames, "app/models/LEGACY.RB"
+  end
+
+  def test_same_file_probe_agrees_with_the_filesystem
+    swapped = "APP/MODELS/USER.RB"
+
+    assert Keela::Scanner.send(:same_file?, "app/models/user.rb", "app/models/user.rb")
+    refute Keela::Scanner.send(:same_file?, "app/models/user.rb", "lib/utils.rb")
+    assert_equal File.exist?(swapped), Keela::Scanner.send(:same_file?, "app/models/user.rb", swapped)
+  end
+
   private
 
   # On a case-insensitive filesystem (macOS) Dir.glob also returns
