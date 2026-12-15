@@ -93,7 +93,26 @@ module Keela
       MESSAGE
 
       puts Rainbow(error).red.bright
-      puts Rainbow(format_report(parse_diff(new_unused), source_locations)).red.bright
+      puts Rainbow(format_exclusion_entries(parse_diff(new_unused), source_locations)).red.bright
+    end
+
+    # Indented to paste under a strategy key in the exclusions file.
+    #
+    def format_exclusion_entries(collection, source_locations)
+      lines = ["---"]
+      collection.sort.each do |file, names|
+        lines << "  #{yaml_scalar(file)}:"
+        names.each do |name|
+          entry = "    - #{yaml_scalar(name)}: REASON"
+          line_num = source_locations["#{file}:#{name}"]
+          lines << (line_num ? "#{entry}  # #{file}:#{line_num}" : entry)
+        end
+      end
+      lines.join("\n")
+    end
+
+    def yaml_scalar(value)
+      YAML.dump(value).delete_prefix("--- ").chomp
     end
 
     def print_removed(removed, baseline_path)
