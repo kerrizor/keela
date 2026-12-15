@@ -97,6 +97,45 @@ class ExclusionValidatorTest < Minitest::Test
     assert_equal 1, validator.results[:valid].size
   end
 
+  def test_validates_existing_partial
+    FileUtils.mkdir_p("app/views/users")
+    File.write("app/views/users/_form.html.haml", "")
+    File.write("excluded.yml", <<~YAML)
+      partials:
+        "app/views/users/_form.html.haml":
+          - users/form: "reason"
+    YAML
+
+    validator = Keela::ExclusionValidator.new("excluded.yml")
+
+    assert_output(/partials:\n\s+app\/views\/users\/_form\.html\.haml:users\/form/) do
+      assert validator.validate
+    end
+
+    assert_equal 1, validator.results[:valid].size
+  end
+
+  def test_detects_stale_partials
+    FileUtils.mkdir_p("app/views/users")
+    File.write("app/views/users/_form.html.haml", "")
+    File.write("excluded.yml", <<~YAML)
+      partials:
+        "app/views/users/_deleted.html.haml":
+          - users/deleted: "reason"
+        "app/views/users/_form.html.haml":
+          - users/wrong_name: "reason"
+    YAML
+
+    validator = Keela::ExclusionValidator.new("excluded.yml")
+
+    assert_output(/Stale exclusions found/) do
+      refute validator.validate
+    end
+
+    errors = validator.results[:stale].map { |e| [e[:strategy], e[:error]] }
+    assert_equal [[:partials, "file not found"], [:partials, "no definition found"]], errors
+  end
+
   def test_returns_false_for_missing_exclusion_file
     validator = Keela::ExclusionValidator.new("nonexistent.yml")
 

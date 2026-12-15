@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **A directory named like a source file no longer crashes the scan.** `Dir.glob` returns directories too, so a directory such as `app/models/concern.rb/` matched `*.rb` and `File.readlines` raised `Errno::EISDIR`. Loading now skips directories. The files inside them are still scanned
+- **`--test-exclusions` now validates the `partials:` section.** The validator skipped it, so a partial exclusion whose file was deleted or renamed still passed as valid. An exclusions file containing only `partials:` crashed with a `NoMethodError`. Partial exclusions are now checked like every other type: a missing file or a name that doesn't match the file is reported as stale ([#118](https://github.com/kerrizor/keela/issues/118))
 
 ## [0.6.0] - 2026-10-30
 

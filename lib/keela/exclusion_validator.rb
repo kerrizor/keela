@@ -11,7 +11,8 @@ module Keela
       constants: Strategies::Constants,
       delegations: Strategies::Delegations,
       attributes: Strategies::Attributes,
-      i18n_keys: Strategies::I18nKeys
+      i18n_keys: Strategies::I18nKeys,
+      partials: Strategies::Partials
     }.freeze
 
     attr_reader :excluded_path, :results
