@@ -108,6 +108,7 @@ module Keela
       start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
       load_source_files
+      warn_if_no_definition_files
       definitions = find_definitions
       definitions = filter_excluded(definitions)
 
@@ -182,6 +183,16 @@ module Keela
       return if @source_files_preloaded
 
       @source_files = self.class.load_source_files(configuration: configuration)
+    end
+
+    # On stderr even when silent, so a structured report stays parseable and a
+    # strategy that checked nothing can't pass for a clean result.
+    #
+    def warn_if_no_definition_files
+      pattern = strategy.definition_file_pattern
+      return if source_files.each_key.any? { |filename| filename.match?(pattern) }
+
+      warn "keela: #{strategy.name}: no files matched #{pattern.source}, so nothing was checked"
     end
 
     def find_definitions
