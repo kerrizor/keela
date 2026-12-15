@@ -40,14 +40,10 @@ module Keela
       return if stale.empty?
 
       count = stale.values.flatten.size
-      message = <<~MESSAGE
-        We have detected #{count} stale #{strategy_name} exclusion(s).
+      header = "We have detected #{count} stale #{strategy_name} exclusion(s)."
+      action = "Their definitions no longer exist; remove them from #{excluded_path}."
 
-        Their definitions no longer exist; remove them from #{excluded_path}.
-      MESSAGE
-
-      puts Rainbow(message).red.bright
-      puts Rainbow(format_yaml(stale)).red.bright
+      puts Rainbow(sections_with_missing_files(header, action, stale, excluded_path)).red.bright
     end
 
     def format_report(collection, source_locations = {})
@@ -116,14 +112,23 @@ module Keela
     end
 
     def print_removed(removed, baseline_path)
-      message = <<~MESSAGE
-        It appears you have removed unused #{strategy_name}. Thank you!
+      baseline_name = File.basename(baseline_path)
+      header = "It appears you have removed unused #{strategy_name}. Thank you!"
+      action = "Please update #{baseline_name} and remove entries for these #{strategy_name}."
 
-        Please update #{File.basename(baseline_path)} and remove entries for these #{strategy_name}.
-      MESSAGE
+      puts Rainbow(sections_with_missing_files(header, action, parse_diff(removed), baseline_name)).yellow.bright
+    end
 
-      puts Rainbow(message).yellow.bright
-      puts Rainbow(format_yaml(parse_diff(removed))).yellow.bright
+    def sections_with_missing_files(header, action, collection, path)
+      present, missing = collection.partition { |file, _| File.exist?(file) }.map(&:to_h)
+
+      sections = [header]
+      sections << "#{action}\n#{format_yaml(present).chomp}" unless present.empty?
+      unless missing.empty?
+        files = missing.keys.sort.map { |file| "  - #{file}" }
+        sections << ["These files no longer exist. Remove their whole entries from #{path}:", *files].join("\n")
+      end
+      sections.join("\n\n")
     end
 
     def parse_diff(diff_to_parse)
