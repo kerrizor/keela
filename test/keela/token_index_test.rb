@@ -21,7 +21,7 @@ class TokenIndexTest < Minitest::Test
     "\u00E9", "\u212A", "\u017F", "\u00DF"
   ].freeze
 
-  NAMES = %w[foo foo? foo! bar Foo FOO FOO_BAR BAR x X fooFOO barfoo foo_bar 1 _ self.foo foo= self.foo= x= _=].freeze
+  NAMES = %w[foo foo? foo! bar Foo FOO FOO_BAR BAR x X fooFOO barfoo foo_bar 1 _ self.foo foo= self.foo= x= _= bar= FOO= 1=].freeze
 
   STRATEGIES = [
     Keela::Strategies::Methods, Keela::Strategies::Constants, Keela::Strategies::Scopes,
@@ -100,8 +100,6 @@ class TokenIndexTest < Minitest::Test
     end
   end
 
-  # The token "foo" is taken at the end of the source, but the setter regexp
-  # needs a character after it.
   def test_methods_index_leaves_setter_at_end_of_source_to_used
     strategy = Keela::Strategies::Methods.new
     source = Keela::Source.new("foo")
@@ -117,6 +115,7 @@ class TokenIndexTest < Minitest::Test
     strategy.prepare(source)
 
     %w[[]= ==].each { |name| refute strategy.known_used?(name, source), name }
+    assert strategy.used?("==", source), "used? finds what the index leaves to it"
   end
 
   def test_constants_index_ignores_assignments

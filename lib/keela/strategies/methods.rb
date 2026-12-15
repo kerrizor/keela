@@ -21,7 +21,9 @@ module Keela
         method_name = Regexp.quote(name.sub(/^self\./, ""))
 
         if name.end_with?("=")
-          # Setter method: match assignment usage
+          # Setter method: match assignment usage. #setter_known_used? relies on
+          # this having no left word boundary, so change both together.
+          #
           /(?<!def |def self\.)#{method_name.chomp("=")}\W=*/
         else
           # Regular method: match calls and symbol references
@@ -40,8 +42,6 @@ module Keela
       # ==, <=>) keep the per-name regexp.
       SIMPLE_NAME = /\A[A-Za-z0-9_]+[?!]?\z/
 
-      # A setter whose base is made of word characters (foo=). Operator methods
-      # that end in "=" ([]=, ==, !=) are not setters here.
       SETTER_NAME = /\A[A-Za-z0-9_]+=\z/
 
       # Every place the non-setter #usage_regex can match a simple name: a whole
@@ -91,8 +91,7 @@ module Keela
       def setter_known_used?(base, source)
         return false if source.text.end_with?(base)
 
-        tokens = source.token_set(TOKEN_PATTERN)
-        tokens.include?(base) || tokens.include?("#{base}?") || tokens.include?("#{base}!")
+        known_used?(base, source)
       end
     end
   end
