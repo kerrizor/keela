@@ -205,7 +205,7 @@ class ScannerGlobSourceFilesTest < Minitest::Test
     config = Keela::Configuration.new
     config.include_patterns = ["vendor/**/*.%<ext>s"]
 
-    extensions = Keela::Scanner.glob_source_files(config).map { |filename| File.extname(filename).downcase }
+    extensions = Keela::Scanner.send(:glob_source_files, config).map { |filename| File.extname(filename).downcase }
 
     assert_equal %w[.rb .haml .erb], extensions.chunk_while { |a, b| a == b }.map(&:first)
   end
@@ -216,7 +216,7 @@ class ScannerGlobSourceFilesTest < Minitest::Test
     FileUtils.mkdir_p("app/models/concern.rb")
     File.write("app/models/concern.rb/inner.rb", "")
 
-    filenames = Keela::Scanner.glob_source_files(Keela::Configuration.new)
+    filenames = Keela::Scanner.send(:glob_source_files, Keela::Configuration.new)
 
     assert_includes filenames, "app/models/concern.rb"
     assert_includes filenames, "app/models/concern.rb/inner.rb"
@@ -234,7 +234,7 @@ class ScannerGlobSourceFilesTest < Minitest::Test
   end
 
   def test_skips_dotfiles_and_hidden_directories_like_dir_glob
-    filenames = Keela::Scanner.glob_source_files(Keela::Configuration.new)
+    filenames = Keela::Scanner.send(:glob_source_files, Keela::Configuration.new)
 
     refute_includes filenames, "app/models/.hidden.rb"
     refute_includes filenames, "app/.cache/cached.rb"
@@ -242,7 +242,8 @@ class ScannerGlobSourceFilesTest < Minitest::Test
 
   def test_walks_each_unique_pattern_once
     config = Keela::Configuration.new
-    config.include_patterns = ["vendor/**/*.%<ext>s", "app/**/*.%<ext>s"]
+    config.include_patterns = ["vendor/**/*.%<ext>s", config.directory_patterns.first]
+    patterns = config.directory_patterns + config.include_patterns
     expected = Dir.glob(Keela::Scanner.build_file_globs(config))
 
     globbed = []
@@ -251,9 +252,10 @@ class ScannerGlobSourceFilesTest < Minitest::Test
       globbed << pattern
       glob.call(pattern, *args, **kwargs)
     end
-    filenames = Dir.stub(:glob, spy) { Keela::Scanner.glob_source_files(config) }
+    filenames = Dir.stub(:glob, spy) { Keela::Scanner.send(:glob_source_files, config) }
 
-    assert_equal %w[app/**/*.* lib/**/*.* config/**/*.* vendor/**/*.*], globbed
+    assert_equal patterns.uniq.map { |pattern| format(pattern, ext: "*") }, globbed
+    assert_operator patterns.uniq.size, :<, patterns.size
     assert_equal expected, filenames
   end
 
@@ -261,7 +263,7 @@ class ScannerGlobSourceFilesTest < Minitest::Test
     config = Keela::Configuration.new
     config.extensions = []
 
-    assert_empty Keela::Scanner.glob_source_files(config)
+    assert_empty Keela::Scanner.send(:glob_source_files, config)
     assert_same_as_per_extension_globs(config)
   end
 
@@ -272,7 +274,7 @@ class ScannerGlobSourceFilesTest < Minitest::Test
     config = Keela::Configuration.new
     config.include_patterns = ["Rakefile", "config/routes.rb", "missing.rb"]
 
-    filenames = Keela::Scanner.glob_source_files(config)
+    filenames = Keela::Scanner.send(:glob_source_files, config)
 
     assert_equal 3, filenames.count("Rakefile")
     refute_includes filenames, "missing.rb"
@@ -308,7 +310,7 @@ class ScannerGlobSourceFilesTest < Minitest::Test
 
   def test_folds_case_when_the_probe_finds_a_case_insensitive_filesystem
     filenames = Keela::Scanner.stub(:same_file?, true) do
-      Keela::Scanner.glob_source_files(Keela::Configuration.new)
+      Keela::Scanner.send(:glob_source_files, Keela::Configuration.new)
     end
 
     assert_includes filenames, "app/models/LEGACY.RB"
@@ -316,7 +318,7 @@ class ScannerGlobSourceFilesTest < Minitest::Test
 
   def test_keeps_case_when_the_probe_finds_a_case_sensitive_filesystem
     filenames = Keela::Scanner.stub(:same_file?, false) do
-      Keela::Scanner.glob_source_files(Keela::Configuration.new)
+      Keela::Scanner.send(:glob_source_files, Keela::Configuration.new)
     end
 
     refute_includes filenames, "app/models/LEGACY.RB"
@@ -338,7 +340,7 @@ class ScannerGlobSourceFilesTest < Minitest::Test
   def assert_same_as_per_extension_globs(config)
     expected = Dir.glob(Keela::Scanner.build_file_globs(config))
 
-    assert_equal expected, Keela::Scanner.glob_source_files(config)
+    assert_equal expected, Keela::Scanner.send(:glob_source_files, config)
   end
 end
 
