@@ -49,6 +49,8 @@ module Keela
     # equivalent formulation is cheaper to match. An override must decide
     # exactly what #usage_regex would decide.
     #
+    # @api private
+    #
     def used?(name, source)
       usage_regex(name).match?(source.text)
     end
@@ -61,6 +63,8 @@ module Keela
     # means "not known", and the scanner then asks #used?, so a strategy whose
     # index covers only the common shapes of name stays exact.
     #
+    # @api private
+    #
     def known_used?(_name, _source)
       false
     end
@@ -71,13 +75,15 @@ module Keela
     # built in the parent and inherited copy-on-write rather than being rebuilt
     # by every worker.
     #
+    # @api private
+    #
     def prepare(_source)
       nil
     end
 
     # Whether to skip lines that start with # (comments)
     def skip_comments?
-      false
+      true
     end
 
     # Override this method for strategies that need custom file parsing

@@ -96,10 +96,6 @@ module Keela
         end
       end
 
-      def skip_comments?
-        true
-      end
-
       # Convert a view file path to its I18n prefix
       # "app/views/users/show.html.erb" -> "users.show"
       # "app/views/users/_form.html.erb" -> "users.form"

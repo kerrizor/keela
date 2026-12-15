@@ -126,10 +126,6 @@ module Keela
         /(?<!\w)#{render_method_pattern}(?:(?:partial|layout):\s*)?["']#{Regexp.quote(name)}["']/
       end
 
-      def skip_comments?
-        true
-      end
-
       # #additional_used_names collects every rendered partial name in a single
       # pass, so the scanner decides by Set membership and skips the per-definition
       # #used? scan. See the note on #additional_used_names.

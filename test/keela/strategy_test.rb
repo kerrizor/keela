@@ -23,8 +23,8 @@ class StrategyTest < Minitest::Test
     assert_raises(NotImplementedError) { @strategy.usage_regex("name") }
   end
 
-  def test_skip_comments_defaults_to_false
-    refute @strategy.skip_comments?
+  def test_skip_comments_defaults_to_true
+    assert @strategy.skip_comments?
   end
 
   def test_used_delegates_to_usage_regex_by_default

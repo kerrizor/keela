@@ -40,10 +40,6 @@ module Keela
       def known_used?(name, source)
         source.token_set(TOKEN_PATTERN).include?(name)
       end
-
-      def skip_comments?
-        true
-      end
     end
   end
 end
