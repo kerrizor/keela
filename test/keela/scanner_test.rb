@@ -113,7 +113,7 @@ class ScannerClassMethodsTest < Minitest::Test
 
   def test_preloaded_source_files_skips_loading
     config = Keela::Configuration.new
-    preloaded = { "fake/file.rb" => ["# fake content\n"] }
+    preloaded = { "app/models/fake.rb" => ["# fake content\n"] }
 
     strategy = Keela::Strategies::Methods.new
     scanner = Keela::Scanner.new(strategy: strategy, configuration: config, source_files: preloaded)
@@ -123,6 +123,22 @@ class ScannerClassMethodsTest < Minitest::Test
 
     # Source files should still be the preloaded ones (not replaced by disk files)
     assert_equal preloaded, scanner.source_files
+  end
+
+  def test_warns_on_stderr_when_no_definition_files_match
+    preloaded = { "app/models/user.rb" => ["_(\"Hello\")\n"] }
+    scanner = Keela::Scanner.new(strategy: Keela::Strategies::I18nKeys.new, source_files: preloaded)
+
+    assert_output("", /i18n_keys: no files matched .*config\/locales/) do
+      scanner.run(force_report: true, silent: true)
+    end
+  end
+
+  def test_does_not_warn_when_a_definition_file_matches
+    preloaded = { "config/locales/en.yml" => ["en:\n", "  hello: Hello\n"] }
+    scanner = Keela::Scanner.new(strategy: Keela::Strategies::I18nKeys.new, source_files: preloaded)
+
+    assert_output("", "") { scanner.run(force_report: true, silent: true) }
   end
 end
 
