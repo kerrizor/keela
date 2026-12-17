@@ -100,7 +100,7 @@ module Keela
       @stale_exclusions = Hash.new { |hash, key| hash[key] = [] }
     end
 
-    def run(force_report: false, update_baseline: false, silent: false)
+    def run(force_report: false, update_baseline: false, silent: false, quiet: false)
       return true unless should_run?
 
       validate_configuration!
@@ -115,11 +115,11 @@ module Keela
       # Determine mode: report if forced, updating baseline, or no baseline exists
       report_mode = force_report || update_baseline || !baseline.exists?
 
-      find_unused(definitions, show_progress: report_mode && !silent && configuration.show_progress)
+      find_unused(definitions, show_progress: report_mode && !silent && configuration.show_progress && $stdout.tty?)
 
       if report_mode
         elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
-        unless silent
+        unless silent || quiet
           reporter.print_full_report(unused_collection, elapsed, source_locations: source_locations)
           reporter.print_stale_exclusions(stale_exclusions, resolve_excluded_path) unless stale_exclusions.empty?
         end

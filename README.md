@@ -166,7 +166,9 @@ keela --config path/to/keela.yml
 # Output as JSON (for CI integrations)
 keela --format json
 
-# Suppress all output (useful for CI and scripting, rely on exit code)
+# Print only failures: no progress bar, headers, timing or success messages.
+# A failing run still prints what failed. The progress bar is already off when
+# stdout is not a terminal, so CI does not need this flag.
 keela --quiet
 keela -q
 

@@ -676,6 +676,16 @@ class ScannerShowProgressTest < Minitest::Test
     # Actually testing progress bar output is tricky due to TTY detection
     assert scanner.run(force_report: true, silent: false)
   end
+
+  def test_progress_bar_is_off_when_stdout_is_not_a_tty
+    config = Keela::Configuration.new
+    config.show_progress = true
+    scanner = Keela::Scanner.new(strategy: Keela::Strategies::Methods.new, configuration: config)
+
+    stdout, _stderr = capture_io { scanner.run(force_report: true) }
+
+    refute_match(/Checking methods/, stdout)
+  end
 end
 
 class ScannerConfigurationValidationTest < Minitest::Test

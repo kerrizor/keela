@@ -145,6 +145,57 @@ class CLITest < Minitest::Test
     end
   end
 
+  def test_quiet_still_prints_newly_unused_code_on_failure
+    in_tmpdir do
+      setup_multiple_strategy_files
+
+      stdout, stderr, status = run_keela("--type", "methods,scopes", "--quiet")
+
+      assert_equal 1, status.exitstatus, stderr
+      assert_includes stdout, "newly unused methods"
+      assert_includes stdout, "unused_method"
+      refute_includes stdout, "=== Sniffing"
+    end
+  end
+
+  def test_quiet_still_prints_stale_exclusions_on_failure
+    in_tmpdir do
+      setup_clean_model_with_stale_exclusion
+
+      stdout, stderr, status = run_keela("--excluded", "excluded.yml", "--quiet")
+
+      assert_equal 1, status.exitstatus, stderr
+      assert_match(/vanished_method/, stdout)
+    end
+  end
+
+  def test_quiet_prints_nothing_on_a_passing_run
+    in_tmpdir do
+      setup_test_files
+      File.write(".keela_baseline.yml", <<~YAML)
+        methods:
+          "app/models/user.rb":
+            - unused_method
+      YAML
+
+      stdout, stderr, status = run_keela("--type", "methods,scopes", "--quiet")
+
+      assert_equal 0, status.exitstatus, stderr
+      assert_equal "", stdout
+    end
+  end
+
+  def test_quiet_update_baseline_prints_nothing
+    in_tmpdir do
+      setup_test_files
+
+      stdout, stderr, status = run_keela("--update-baseline", "--quiet")
+
+      assert_equal 0, status.exitstatus, stderr
+      assert_equal "", stdout
+    end
+  end
+
   def test_json_output_includes_stale_exclusions
     in_tmpdir do
       setup_clean_model_with_stale_exclusion

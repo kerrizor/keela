@@ -78,7 +78,7 @@ OptionParser.new do |opts|
     exit
   end
 
-  opts.on("--quiet", "-q", "Suppress progress bar output (useful for CI and scripting)") do
+  opts.on("--quiet", "-q", "Print only failures: hide the progress bar, headers and success output") do
     options[:quiet] = true
   end
 
@@ -243,7 +243,8 @@ strategies.each_with_index do |strategy, index|
   strategy_success = scanner.run(
     force_report: options[:force_report],
     update_baseline: options[:update_baseline],
-    silent: silent_output
+    silent: structured_output,
+    quiet: options[:quiet]
   )
   success &&= strategy_success
 
