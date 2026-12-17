@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-17
+
 ### Fixed
 
 - **`--quiet` no longer hides why a run failed.** It suppressed all output, so a failing run in CI or a git hook exited 1 with nothing to read. `--quiet` now hides only the progress bar, strategy headers, timing and success messages. Newly unused code, removed baseline entries and stale exclusions still print whenever they fail the run. A passing run, or a `--report` or `--update-baseline` run, still prints nothing. Structured formats such as `--format json` are unchanged. The progress bar is also turned off whenever stdout is not a terminal, so CI no longer needs `--quiet` to keep it out of the log ([#145](https://github.com/kerrizor/keela/issues/145))
