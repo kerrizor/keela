@@ -1424,3 +1424,61 @@ class ScannerStaleExclusionRunTest < Minitest::Test
     assert_equal({ "app/models/user.rb" => ["vanished_method"] }, scanner.stale_exclusions)
   end
 end
+
+class ScannerImplicitMethodsTest < Minitest::Test
+  def setup
+    @tmpdir = Dir.mktmpdir
+    @original_dir = Dir.pwd
+    Dir.chdir(@tmpdir)
+
+    FileUtils.mkdir_p("app/models")
+    File.write("app/models/widget.rb", <<~RUBY)
+      class Widget
+        def self.inherited(subclass)
+          super
+        end
+
+        def initialize(name)
+          @name = name
+        end
+
+        def method_missing(name, *args)
+          super
+        end
+
+        def never_called; end
+      end
+    RUBY
+    File.write("app/models/app.rb", "Widget.new('x')\n")
+  end
+
+  def teardown
+    Dir.chdir(@original_dir)
+    FileUtils.remove_entry(@tmpdir)
+  end
+
+  def test_methods_ruby_calls_implicitly_are_not_reported
+    scanner = Keela::Scanner.new(strategy: Keela::Strategies::Methods.new, configuration: Keela::Configuration.new)
+
+    scanner.run(force_report: true, silent: true)
+
+    assert_equal({ "app/models/widget.rb" => ["never_called"] }, scanner.unused_collection)
+  end
+
+  def test_excluding_an_implicit_method_is_not_a_stale_exclusion
+    File.write("excluded.yml", <<~YAML)
+      methods:
+        "app/models/widget.rb":
+          - method_missing: "Ruby hook"
+          - never_called: "Kept for now"
+    YAML
+    File.write(".keela_baseline.yml", "---\n{}")
+    config = Keela::Configuration.new
+    config.excluded_path = "excluded.yml"
+    scanner = Keela::Scanner.new(strategy: Keela::Strategies::Methods.new, configuration: config,
+      baseline: Keela::Baseline.new(".keela_baseline.yml"))
+
+    assert scanner.run(silent: true)
+    assert_empty scanner.stale_exclusions
+  end
+end

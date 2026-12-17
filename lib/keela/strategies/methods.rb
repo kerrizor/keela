@@ -53,6 +53,20 @@ module Keela
       #
       TOKEN_PATTERN = /(?<![A-Za-z0-9_])(?<!def )(?<!def self\.)[A-Za-z0-9_]+(?:[?!](?![A-Za-z0-9_]))?/
 
+      IMPLICIT_METHODS = %w[
+        initialize initialize_copy initialize_dup initialize_clone
+        method_missing respond_to_missing? const_missing
+        inherited included extended prepended
+        method_added method_removed singleton_method_added
+      ].flat_map { |name| [name, "self.#{name}"] }.to_set.freeze
+
+      # Ruby calls these itself, so they never appear at a call site. They stay
+      # definitions, so an exclusion naming one is not reported as stale.
+      #
+      def additional_used_names(_source_files)
+        IMPLICIT_METHODS
+      end
+
       def prepare(source)
         source.token_set(TOKEN_PATTERN)
       end
