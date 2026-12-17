@@ -196,6 +196,31 @@ class CLITest < Minitest::Test
     end
   end
 
+  def test_baseline_file_key_with_no_names_is_treated_as_empty
+    in_tmpdir do
+      setup_test_files
+      File.write(".keela_baseline.yml", "methods:\n  lib/widget.rb:\n  app/models/user.rb:\n    - unused_method\n")
+
+      stdout, stderr, status = run_keela("--quiet")
+
+      assert_equal 0, status.exitstatus, stderr
+      assert_equal "", stdout
+    end
+  end
+
+  def test_update_baseline_drops_file_key_with_no_names
+    in_tmpdir do
+      setup_test_files
+      File.write(".keela_baseline.yml", "methods:\n  lib/widget.rb:\nscopes:\n  lib/gadget.rb:\n")
+
+      _stdout, stderr, status = run_keela("--update-baseline", "--quiet")
+
+      assert_equal 0, status.exitstatus, stderr
+      assert_equal({ "methods" => { "app/models/user.rb" => ["unused_method"] } },
+        YAML.load_file(".keela_baseline.yml"))
+    end
+  end
+
   def test_json_output_includes_stale_exclusions
     in_tmpdir do
       setup_clean_model_with_stale_exclusion

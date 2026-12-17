@@ -28,7 +28,9 @@ module Keela
     def load
       return {} unless exists?
 
-      @data = YAML.load_file(path) || {}
+      raw = YAML.load_file(path) || {}
+      @data = raw.transform_values { |files| (files || {}).reject { |_, names| names.nil? || names.empty? } }
+                 .reject { |_, files| files.empty? }
     end
 
     def data

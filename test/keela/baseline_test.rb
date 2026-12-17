@@ -38,6 +38,36 @@ class BaselineTest < Minitest::Test
     end
   end
 
+  def test_load_drops_file_keys_with_no_names
+    Tempfile.create(["baseline", ".yml"]) do |f|
+      f.write("methods:\n  lib/widget.rb:\n  app/models/user.rb:\n    - foo\n")
+      f.close
+      baseline = Keela::Baseline.new(f.path)
+      assert_equal({ "methods" => { "app/models/user.rb" => ["foo"] } }, baseline.load)
+    end
+  end
+
+  def test_load_drops_strategy_keys_with_no_files
+    Tempfile.create(["baseline", ".yml"]) do |f|
+      f.write("methods:\nscopes:\n  app/models/post.rb:\n    - bar\n")
+      f.close
+      baseline = Keela::Baseline.new(f.path)
+      assert_equal({ "scopes" => { "app/models/post.rb" => ["bar"] } }, baseline.load)
+    end
+  end
+
+  def test_save_drops_empty_keys_from_other_strategies
+    Tempfile.create(["baseline", ".yml"]) do |f|
+      f.write("methods:\n  lib/widget.rb:\nscopes:\n")
+      f.close
+      baseline = Keela::Baseline.new(f.path)
+      baseline.set("constants", { "lib/a.rb" => ["FOO"] })
+      baseline.save
+
+      assert_equal({ "constants" => { "lib/a.rb" => ["FOO"] } }, YAML.load_file(f.path))
+    end
+  end
+
   def test_get_returns_empty_hash_for_missing_strategy
     baseline = Keela::Baseline.new(nil)
     assert_equal({}, baseline.get("methods"))
