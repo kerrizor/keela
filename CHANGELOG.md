@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **`--quiet` no longer hides why a run failed.** It suppressed all output, so a failing run in CI or a git hook exited 1 with nothing to read. `--quiet` now hides only the progress bar, strategy headers, timing and success messages. Newly unused code, removed baseline entries and stale exclusions still print whenever they fail the run. A passing run, or a `--report` or `--update-baseline` run, still prints nothing. Structured formats such as `--format json` are unchanged. The progress bar is also turned off whenever stdout is not a terminal, so CI no longer needs `--quiet` to keep it out of the log ([#145](https://github.com/kerrizor/keela/issues/145))
+- **The methods strategy no longer reports methods Ruby calls itself.** `initialize` is called by `.new`, so it never appears at a call site, and every constructor was reported as unused unless the word `initialize` happened to appear somewhere else in the scanned code. The same went for `initialize_copy`, `initialize_dup`, `initialize_clone`, `method_missing`, `respond_to_missing?`, `const_missing`, `inherited`, `included`, `extended`, `prepended`, `method_added`, `method_removed` and `singleton_method_added`, including their `self.` forms. Exclusions for these names keep working and are not reported as stale. A baseline that lists them will now show them as removed, so run `--update-baseline` after upgrading ([#146](https://github.com/kerrizor/keela/issues/146))
 
 ## [1.0.0] - 2026-12-15
 
