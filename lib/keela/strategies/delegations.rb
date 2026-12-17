@@ -60,6 +60,7 @@ module Keela
       #
       def extract_definitions_from_file(filepath, lines)
         track_lines = Keela.configuration.source_location
+        lines = Heredoc.blank_bodies(lines)
         definitions = []
         index = 0
 

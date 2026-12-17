@@ -1482,3 +1482,76 @@ class ScannerImplicitMethodsTest < Minitest::Test
     assert_empty scanner.stale_exclusions
   end
 end
+
+class ScannerHeredocTest < Minitest::Test
+  def scan(strategy, files)
+    scanner = Keela::Scanner.new(strategy: strategy, configuration: Keela::Configuration.new, source_files: files)
+    scanner.run(force_report: true, silent: true)
+    scanner.unused_collection
+  end
+
+  def test_constants_inside_a_heredoc_are_not_definitions
+    files = {
+      "lib/schema_loader.rb" => <<~RUBY.lines
+        class SchemaLoader
+          TABLE = "schema_migrations"
+
+          def load
+            execute(<<~SQL.squish)
+              CREATE TABLE \#{TABLE}
+              ENGINE = ReplacingMergeTree(applied_at)
+            SQL
+          end
+
+          UNUSED_AFTER = 1
+        end
+      RUBY
+    }
+
+    assert_equal({ "lib/schema_loader.rb" => ["UNUSED_AFTER"] }, scan(Keela::Strategies::Constants.new, files))
+  end
+
+  def test_methods_inside_a_heredoc_are_not_definitions
+    files = {
+      "app/models/doc.rb" => <<~RUBY.lines
+        class Doc
+          EXAMPLE = <<~RUBY_EXAMPLE
+            def not_a_method
+            end
+          RUBY_EXAMPLE
+
+          def really_unused
+          end
+        end
+      RUBY
+    }
+
+    assert_equal ["really_unused"], scan(Keela::Strategies::Methods.new, files)["app/models/doc.rb"]
+  end
+
+  def test_delegations_inside_a_heredoc_are_not_definitions
+    files = {
+      "app/models/doc.rb" => <<~RUBY.lines
+        class Doc
+          TEMPLATE = <<~TEXT
+            delegate :not_real, to: :user
+          TEXT
+          delegate :really_unused, to: :user
+        end
+      RUBY
+    }
+
+    assert_equal ["really_unused"], scan(Keela::Strategies::Delegations.new, files)["app/models/doc.rb"]
+  end
+
+  def test_definition_after_a_heredoc_keeps_its_line_number
+    config = Keela::Configuration.new
+    config.source_location = true
+    files = { "lib/a.rb" => "X = <<~SQL\n  INSIDE = 1\nSQL\nAFTER = 2\n".lines }
+    scanner = Keela::Scanner.new(strategy: Keela::Strategies::Constants.new, configuration: config, source_files: files)
+
+    definitions = scanner.send(:find_definitions)
+
+    assert_equal [["X", 1], ["AFTER", 4]], definitions.map { |d| [d[:name], d[:line]] }
+  end
+end
