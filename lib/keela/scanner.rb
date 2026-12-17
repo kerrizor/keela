@@ -205,7 +205,7 @@ module Keela
 
         # Default: line-by-line parsing
         track_lines = configuration.source_location
-        lines.each_with_index.flat_map do |line, index|
+        Heredoc.blank_bodies(lines).each_with_index.flat_map do |line, index|
           next [] if strategy.skip_comments? && line.strip.start_with?("#")
 
           result = strategy.extract_definition(line)

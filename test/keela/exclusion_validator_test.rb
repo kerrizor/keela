@@ -63,6 +63,20 @@ class ExclusionValidatorTest < Minitest::Test
     assert_equal "no definition found", validator.results[:stale].first[:error]
   end
 
+  def test_constant_inside_a_heredoc_is_stale
+    File.write("app/models/query.rb", "SQL_TEXT = <<~SQL\n  ENGINE = ReplacingMergeTree(applied_at)\nSQL\n")
+    File.write("excluded.yml", <<~YAML)
+      constants:
+        "app/models/query.rb":
+          - ENGINE: "reason"
+    YAML
+
+    validator = Keela::ExclusionValidator.new("excluded.yml")
+
+    assert_output(/Stale exclusions found/) { refute validator.validate }
+    assert_equal ["ENGINE"], validator.results[:stale].map { |e| e[:name] }
+  end
+
   def test_detects_missing_file
     File.write("excluded.yml", <<~YAML)
       methods:

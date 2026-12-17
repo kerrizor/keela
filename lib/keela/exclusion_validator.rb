@@ -118,7 +118,7 @@ module Keela
       end
 
       # Default line-by-line extraction
-      lines.any? do |line|
+      Heredoc.blank_bodies(lines).any? do |line|
         next if strategy.skip_comments? && line.strip.start_with?("#")
 
         result = strategy.extract_definition(line)
