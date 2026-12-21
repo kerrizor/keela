@@ -31,7 +31,6 @@ Gem::Specification.new do |s|
   s.add_dependency "toon-ruby", "~> 0.1"
 
   s.metadata = {
-    "homepage_uri" => s.homepage,
     "source_code_uri" => "https://github.com/kerrizor/keela",
     "changelog_uri" => "https://github.com/kerrizor/keela/blob/main/CHANGELOG.md",
     "bug_tracker_uri" => "https://github.com/kerrizor/keela/issues"
