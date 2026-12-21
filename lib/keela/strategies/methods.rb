@@ -67,6 +67,10 @@ module Keela
         method_missing respond_to_missing? const_missing
         inherited included extended prepended
         method_added method_removed singleton_method_added
+        to_s inspect
+        to_str to_ary to_hash to_int to_io to_path to_regexp to_proc
+        == eql? hash === <=> each coerce
+        marshal_dump marshal_load _dump _load encode_with init_with
       ].flat_map { |name| [name, "self.#{name}"] }.to_set.freeze
 
       # Ruby calls these itself, so they never appear at a call site. They stay

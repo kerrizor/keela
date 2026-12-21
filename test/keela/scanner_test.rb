@@ -1465,6 +1465,44 @@ class ScannerImplicitMethodsTest < Minitest::Test
     assert_equal({ "app/models/widget.rb" => ["never_called"] }, scanner.unused_collection)
   end
 
+  def test_protocol_methods_ruby_calls_implicitly_are_not_reported
+    File.write("app/models/money.rb", <<~RUBY)
+      class Money
+        include Comparable
+        include Enumerable
+        def to_s; end
+        def inspect; end
+        def each; end
+        def <=>(o); end
+        def ==(o); end
+        def eql?(o); end
+        def hash; end
+        def coerce(n); end
+        def to_proc; end
+        def to_str; end
+        def to_ary; end
+        def to_hash; end
+        def to_int; end
+        def to_io; end
+        def to_path; end
+        def to_regexp; end
+        def ===(o); end
+        def marshal_dump; end
+        def marshal_load(data); end
+        def _dump(level); end
+        def self._load(data); end
+        def encode_with(coder); end
+        def init_with(coder); end
+        def never_called; end
+      end
+    RUBY
+    scanner = Keela::Scanner.new(strategy: Keela::Strategies::Methods.new, configuration: Keela::Configuration.new)
+
+    scanner.run(force_report: true, silent: true)
+
+    assert_equal ["never_called"], scanner.unused_collection["app/models/money.rb"]
+  end
+
   def test_excluding_an_implicit_method_is_not_a_stale_exclusion
     File.write("excluded.yml", <<~YAML)
       methods:

@@ -204,7 +204,7 @@ Keela detects several types of unused code:
 
 Run all strategies (default) or target specific ones with `--type`.
 
-The methods strategy never reports methods Ruby calls itself: `initialize`, `initialize_copy`, `initialize_dup`, `initialize_clone`, `method_missing`, `respond_to_missing?`, `const_missing`, `inherited`, `included`, `extended`, `prepended`, `method_added`, `method_removed` and `singleton_method_added`.
+The methods strategy never reports methods Ruby calls itself: `initialize`, `initialize_copy`, `initialize_dup`, `initialize_clone`, `method_missing`, `respond_to_missing?`, `const_missing`, `inherited`, `included`, `extended`, `prepended`, `method_added`, `method_removed` and `singleton_method_added`. It also never reports the protocol methods Ruby and the standard library call without naming them: `to_s`, `inspect`, `to_str`, `to_ary`, `to_hash`, `to_int`, `to_io`, `to_path`, `to_regexp`, `to_proc`, `==`, `eql?`, `hash`, `===`, `<=>`, `each`, `coerce`, `marshal_dump`, `marshal_load`, `_dump`, `_load`, `encode_with` and `init_with`. A dead one of these won't be reported either. `call` is not on the list, so exclude it if your code relies on `.()` or passes objects as callables.
 
 **Note:** The `i18n_keys` and `partials` strategies are not included in `--type all`. Run them explicitly with `--type i18n_keys` or `--type partials`.
 
