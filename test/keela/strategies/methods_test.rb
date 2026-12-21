@@ -94,6 +94,23 @@ class MethodsStrategyTest < Minitest::Test
     assert_match regex, "self.name=value"
   end
 
+  def test_usage_regex_does_not_treat_operators_as_setters
+    %w[== === != <= >=].each do |op|
+      regex = @strategy.usage_regex(op)
+      refute_match regex, "def <=>(o); end", op
+      refute_match regex, "{ a: 1, \"b\" => 2 }", op
+      refute_match regex, "x = 1", op
+    end
+  end
+
+  def test_usage_regex_keeps_the_loose_match_for_index_assignment
+    assert_match @strategy.usage_regex("[]="), "items = []\n"
+  end
+
+  def test_usage_regex_does_not_match_a_longer_operator_definition
+    refute_match @strategy.usage_regex("=="), "def ===(o); end"
+  end
+
   def test_usage_regex_handles_self_prefix_in_definition
     regex = @strategy.usage_regex("self.create")
     assert_match regex, "Model.create("
