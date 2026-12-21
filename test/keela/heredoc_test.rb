@@ -62,4 +62,31 @@ class HeredocTest < Minitest::Test
 
     assert_equal source.lines, blank(source)
   end
+
+  def test_blanks_multi_line_string_bodies
+    ["\"", "'", "%Q{", "%q(", "%(", "%{"].each do |opener|
+      closer = { "{" => "}", "(" => ")" }.fetch(opener[-1], opener[-1])
+      lines = blank("SQL = #{opener}\n  INSIDE = 1\n  def fake\n#{closer}\nOUTSIDE = 2\n")
+
+      assert_equal ["SQL = #{opener}\n", "\n", "\n", "#{closer}\n", "OUTSIDE = 2\n"], lines, opener
+    end
+  end
+
+  def test_blanks_multi_line_string_with_interpolation_and_escaped_quotes
+    lines = blank("X = \"a \\\" b\n  \#{y + \"z\"}\n  INSIDE = 1\n\"\nOUTSIDE = 2\n")
+
+    assert_equal ["X = \"a \\\" b\n", "\n", "\n", "\"\n", "OUTSIDE = 2\n"], lines
+  end
+
+  def test_keeps_code_after_a_closing_quote
+    lines = blank("X = \"\n  INSIDE = 1\n\"; AFTER = 2\n")
+
+    assert_equal ["X = \"\n", "\n", "\"; AFTER = 2\n"], lines
+  end
+
+  def test_leaves_one_line_strings_alone
+    source = "A = \"x\"\nB = 'y'\nC = %Q{z}\n"
+
+    assert_equal source.lines, blank(source)
+  end
 end
