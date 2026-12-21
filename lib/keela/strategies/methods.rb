@@ -12,7 +12,10 @@ module Keela
       end
 
       def extract_definition(line)
-        return nil unless line =~ /def ([^(;\s]+)/
+        # def must start the statement, after only plain words such as
+        # "private", so a def inside a regex or string is not read.
+        #
+        return nil unless line =~ /\A\s*(?:\w+\s+)*def\s+([^(;\s]+)/
 
         Regexp.last_match(1).chomp
       end
