@@ -1592,3 +1592,37 @@ class ScannerHeredocTest < Minitest::Test
     assert_equal [["X", 1], ["AFTER", 4]], definitions.map { |d| [d[:name], d[:line]] }
   end
 end
+
+class ScannerRspecPredicateMatcherTest < Minitest::Test
+  def test_methods_called_through_predicate_matchers_are_not_reported
+    files = {
+      "app/models/cart.rb" => <<~RUBY.lines,
+        class Cart
+          def has_item?(name) = true
+          def has_no_coupon? = true
+          def empty? = true
+          def checked_out? = false
+          def admin? = false
+          def exists? = true
+          def has_gift_wrap? = false
+        end
+      RUBY
+      "spec/models/cart_spec.rb" => <<~RUBY.lines
+        RSpec.describe Cart do
+          it { is_expected.to have_item("apple") }
+          it { is_expected.to have_no_coupon }
+          it { is_expected.to be_empty }
+          it { is_expected.not_to be_checked_out }
+          it { is_expected.not_to be_an_admin }
+          it { is_expected.to be_exist }
+        end
+      RUBY
+    }
+    scanner = Keela::Scanner.new(strategy: Keela::Strategies::Methods.new, configuration: Keela::Configuration.new,
+      source_files: files)
+
+    scanner.run(force_report: true, silent: true)
+
+    assert_equal({ "app/models/cart.rb" => ["has_gift_wrap?"] }, scanner.unused_collection)
+  end
+end
