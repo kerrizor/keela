@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-21
+
 ### Fixed
 
 - **Dead `!=`, `<=` and `>=` methods are now reported.** Their names end in `=`, so the methods strategy treated them as setters and looked for the name minus its last `=`, which matched almost any `=` in the source. They are now matched as operators, and a longer operator no longer counts as a use of a shorter one (`<=>` does not use `<=`). `==` and `===` had the same bug but are now always treated as used (see the protocol methods entry below). `[]=` keeps its old match for now, because it is called as `h[k] = v` and never appears by name. A baseline may now list these operators as new, so review them or run `--update-baseline` after upgrading ([#155](https://github.com/kerrizor/keela/issues/155))
