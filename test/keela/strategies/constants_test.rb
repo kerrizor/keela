@@ -7,6 +7,11 @@ class ConstantsStrategyTest < Minitest::Test
     @strategy = Keela::Strategies::Constants.new
   end
 
+  def test_does_not_read_assignments_inside_a_regex_as_definitions
+    assert_equal "CONFIG_LINE", @strategy.extract_definition("  CONFIG_LINE = %r{^\\s*TIMEOUT = \\d+}")
+    assert_equal "PATTERNS", @strategy.extract_definition("  PATTERNS = [/def setup;/, /LIMIT = 5/].freeze")
+  end
+
   def test_name
     assert_equal "constants", @strategy.name
   end

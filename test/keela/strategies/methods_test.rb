@@ -75,6 +75,18 @@ class MethodsStrategyTest < Minitest::Test
     assert_nil @strategy.extract_definition('puts "hello"')
   end
 
+  def test_does_not_match_def_inside_a_regex_or_string
+    assert_nil @strategy.extract_definition("  ENTRYPOINT = /^def run\\(/")
+    assert_nil @strategy.extract_definition("  PATTERNS = [/def setup;/, /LIMIT = 5/].freeze")
+    assert_nil @strategy.extract_definition("  MATCHER = %r{def teardown}")
+    assert_nil @strategy.extract_definition('  puts "def fake"')
+  end
+
+  def test_matches_def_after_a_modifier
+    assert_equal "foo", @strategy.extract_definition("  private def foo")
+    assert_equal "self.bar", @strategy.extract_definition("  private_class_method def self.bar")
+  end
+
   # usage_regex tests
 
   def test_usage_regex_matches_method_calls
