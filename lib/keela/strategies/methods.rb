@@ -79,8 +79,28 @@ module Keela
       # Ruby calls these itself, so they never appear at a call site. They stay
       # definitions, so an exclusion naming one is not reported as stale.
       #
-      def additional_used_names(_source_files)
-        IMPLICIT_METHODS
+      def additional_used_names(source_files)
+        matched = predicate_matcher_names(source_files)
+        matched.empty? ? IMPLICIT_METHODS : IMPLICIT_METHODS | matched
+      end
+
+      # RSpec's predicate matchers call a method they never name: have_foo
+      # calls has_foo?, and be_foo, be_a_foo and be_an_foo call foo? or foos?.
+      #
+      PREDICATE_MATCHER = /(?<![A-Za-z0-9_])(?:(have)_|be_(?:an?_)?)([A-Za-z0-9_]+)(?![A-Za-z0-9_?!])/
+
+      def predicate_matcher_names(source_files)
+        names = Set.new
+        source_files.each_value do |lines|
+          lines.each do |line|
+            next unless line.include?("be_") || line.include?("have_")
+
+            line.scan(PREDICATE_MATCHER) do |have, root|
+              have ? names << "has_#{root}?" : names.merge(["#{root}?", "#{root}s?"])
+            end
+          end
+        end
+        names
       end
 
       def prepare(source)
