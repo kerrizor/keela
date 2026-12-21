@@ -1521,6 +1521,33 @@ class ScannerHeredocTest < Minitest::Test
     assert_equal({ "lib/schema_loader.rb" => ["UNUSED_AFTER"] }, scan(Keela::Strategies::Constants.new, files))
   end
 
+  def test_definitions_inside_a_multi_line_string_are_not_reported
+    files = {
+      "app/models/query.rb" => <<~RUBY.lines
+        class Query
+          SQL = "
+            SELECT 1
+            SETTINGS = 1
+          "
+
+          TEMPLATE = %Q{
+            def fake_method
+            end
+          }
+
+          def run
+            [SQL, TEMPLATE]
+          end
+        end
+
+        Query.new.run
+      RUBY
+    }
+
+    assert_equal({}, scan(Keela::Strategies::Methods.new, files))
+    assert_equal({}, scan(Keela::Strategies::Constants.new, files))
+  end
+
   def test_methods_inside_a_heredoc_are_not_definitions
     files = {
       "app/models/doc.rb" => <<~RUBY.lines
