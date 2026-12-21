@@ -18,9 +18,13 @@ module Keela
       end
 
       def usage_regex(name)
-        method_name = Regexp.quote(name.sub(/^self\./, ""))
+        bare_name = name.sub(/^self\./, "")
+        method_name = Regexp.quote(bare_name)
 
-        if name.end_with?("=")
+        # []= is called as h[k] = v, so it never appears by name. It keeps the
+        # loose setter match until index calls are detected (#154).
+        #
+        if SETTER_NAME.match?(bare_name) || bare_name == "[]="
           # Setter method: match assignment usage. #setter_known_used? relies on
           # this having no left word boundary, so change both together.
           #
@@ -33,7 +37,12 @@ module Keela
           # Excludes:
           #   - Definitions: def foo, def self.foo
           #   - Partial matches: :foobar, before_foo (via word boundary lookbehind)
-          /(?<!def |def self\.)(?<![A-Za-z0-9_]):?#{method_name}(?:\W|$)/
+          #   - Operators inside longer operators: == in === or <=>
+          if bare_name.match?(/\A\w/)
+            /(?<!def |def self\.)(?<![A-Za-z0-9_]):?#{method_name}(?:\W|$)/
+          else
+            /(?<!def |def self\.)(?<![A-Za-z0-9_=<>!~]):?#{method_name}(?![=~>])(?:\W|$)/
+          end
         end
       end
 
