@@ -1465,6 +1465,16 @@ class ScannerImplicitMethodsTest < Minitest::Test
     assert_equal({ "app/models/widget.rb" => ["never_called"] }, scanner.unused_collection)
   end
 
+  def test_no_implicit_method_is_reported
+    defs = Keela::Strategies::Methods::IMPLICIT_METHODS.map { |name| "  def #{name}(*); end\n" }
+    File.write("app/models/protocols.rb", "class Protocols\n#{defs.join}  def never_called; end\nend\n")
+    scanner = Keela::Scanner.new(strategy: Keela::Strategies::Methods.new, configuration: Keela::Configuration.new)
+
+    scanner.run(force_report: true, silent: true)
+
+    assert_equal ["never_called"], scanner.unused_collection["app/models/protocols.rb"]
+  end
+
   def test_excluding_an_implicit_method_is_not_a_stale_exclusion
     File.write("excluded.yml", <<~YAML)
       methods:
