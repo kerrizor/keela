@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Build the usage corpus once per run instead of once per strategy. A partials-only scan skips it entirely ([#126](https://github.com/kerrizor/keela/issues/126)).
+
 ## [1.0.2] - 2026-12-21
 
 ### Fixed

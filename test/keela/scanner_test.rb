@@ -125,6 +125,28 @@ class ScannerClassMethodsTest < Minitest::Test
     assert_equal preloaded, scanner.source_files
   end
 
+  def test_partials_skip_the_usage_corpus
+    files = { "app/views/users/_card.html.erb" => ["<p>Card</p>"] }
+    scanner = Keela::Scanner.new(strategy: Keela::Strategies::Partials.new, source_files: files)
+
+    Keela::Source.stub(:from_source_files, ->(*) { flunk "unexpected corpus build" }) do
+      scanner.run(force_report: true, silent: true)
+    end
+
+    assert_equal ["users/card"], scanner.unused_collection.values.flatten
+  end
+
+  def test_standalone_scanner_rebuilds_the_corpus_when_files_change
+    File.write("lib/utils.rb", "user_method\n")
+    scanner = Keela::Scanner.new(strategy: Keela::Strategies::Methods.new)
+    scanner.run(force_report: true, silent: true)
+    assert_empty scanner.unused_collection
+
+    File.write("lib/utils.rb", "")
+    scanner.run(force_report: true, silent: true)
+    assert_equal ["user_method"], scanner.unused_collection["app/models/user.rb"]
+  end
+
   def test_warns_on_stderr_when_no_definition_files_match
     preloaded = { "app/models/user.rb" => ["_(\"Hello\")\n"] }
     scanner = Keela::Scanner.new(strategy: Keela::Strategies::I18nKeys.new, source_files: preloaded)

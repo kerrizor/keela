@@ -93,6 +93,31 @@ class CLITest < Minitest::Test
     end
   end
 
+  def test_builds_the_usage_corpus_only_once_across_strategies
+    in_tmpdir do
+      setup_multiple_strategy_files
+      File.write("app/views/users/_card.html.erb", "<p>Card</p>")
+      probe = <<~'RUBY'
+        builds = TracePoint.new(:call) { warn "building corpus" }
+        builds.enable(target: Keela::Source.method(:from_source_files))
+        load ARGV.shift
+      RUBY
+
+      stdout, stderr, status = Open3.capture3(
+        "ruby", "-I", KEELA_LIB, "-rkeela", "-e", probe, KEELA_EXE,
+        "--type", "partials,methods,scopes", "--format", "json"
+      )
+
+      assert_equal 1, status.exitstatus, stderr
+      assert_equal 1, stderr.lines.grep(/^building corpus$/).size, stderr
+      result = JSON.parse(stdout)
+      assert_equal %w[partials methods scopes], result["strategies"]
+      assert_equal ["users/card"], result.dig("unused", "partials", "app/views/users/_card.html.erb")
+      assert_equal ["unused_method"], result.dig("unused", "methods", "app/models/user.rb")
+      assert_equal ["unused_scope"], result.dig("unused", "scopes", "app/models/user.rb")
+    end
+  end
+
   def test_baseline_reports_unused_code_from_every_strategy
     in_tmpdir do
       setup_multiple_strategy_files
@@ -299,13 +324,19 @@ class CLITest < Minitest::Test
     FileUtils.mkdir_p("app/models")
     File.write("app/models/user.rb", <<~RUBY)
       class User
+        scope :active, -> { where(enabled: true) }
         scope :unused_scope, -> { all }
         UNUSED_CONSTANT = 1
+
+        def display_name
+        end
 
         def unused_method
         end
       end
     RUBY
+    FileUtils.mkdir_p("app/views/users")
+    File.write("app/views/users/index.html.erb", "<%= User.active.first.display_name %>")
     File.write(".keela_baseline.yml", "---\n{}")
   end
 
