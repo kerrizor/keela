@@ -194,6 +194,12 @@ baseline = Keela::Baseline.new(Keela.configuration.baseline_path)
 
 # Load source files once and share across all strategies
 source_files = Keela::Scanner.load_source_files
+# Share the text, but let each strategy's token sets and folded copy be collected.
+source_text = nil
+source_provider = lambda do
+  source_text ||= Keela::Source.from_source_files(source_files).text.freeze
+  Keela::Source.new(source_text)
+end
 
 # Show verbose output if requested
 if options[:verbose]
@@ -239,7 +245,9 @@ strategies.each_with_index do |strategy, index|
     puts Rainbow("=== Sniffing for unused #{strategy.name} ===").cyan.bright if strategies.size > 1
   end
 
-  scanner = Keela::Scanner.new(strategy: strategy, baseline: baseline, source_files: source_files)
+  scanner = Keela::Scanner.new(
+    strategy: strategy, baseline: baseline, source_files: source_files, source_provider: source_provider
+  )
   strategy_success = scanner.run(
     force_report: options[:force_report],
     update_baseline: options[:update_baseline],

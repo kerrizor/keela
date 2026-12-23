@@ -87,12 +87,13 @@ module Keela
       end
     end
 
-    def initialize(strategy:, configuration: Keela.configuration, baseline: nil, source_files: nil)
+    def initialize(strategy:, configuration: Keela.configuration, baseline: nil, source_files: nil, source_provider: nil)
       @strategy = strategy
       @configuration = configuration
       @baseline = baseline || Baseline.new(resolve_baseline_path)
       @source_files = source_files || {}
       @source_files_preloaded = !source_files.nil?
+      @source_provider = source_provider
       @unused_collection = Hash.new { |hash, key| hash[key] = [] }
       @source_locations = {}  # { "file:name" => line_number }
       @new_unused = []
@@ -274,8 +275,6 @@ module Keela
     end
 
     def find_unused(definitions, show_progress: false)
-      source = Source.from_source_files(source_files)
-
       # Get additional used names from strategy-specific detection
       # (e.g., I18n lazy lookup)
       additional_used = strategy.additional_used_names(source_files)
@@ -294,6 +293,7 @@ module Keela
       # Build the source views the strategy needs here, in the parent, so that
       # the workers Parallel forks below inherit them instead of each building
       # its own copy of a string the size of the whole codebase.
+      source = @source_provider ? @source_provider.call : Source.from_source_files(source_files)
       strategy.prepare(source)
 
       progress_label = show_progress ? "Checking #{strategy.name}" : nil

@@ -6,9 +6,8 @@ module Keela
   # The concatenated source that usage detection is matched against, plus
   # lazily-derived views of it.
   #
-  # Built once and shared by every strategy in a run. Derived views are memoized
-  # because they cost about as much as a single usage check but are identical for
-  # every definition in the run.
+  # Strategies share the concatenated text, but memoize their derived views
+  # only for the duration of their own scan.
   #
   class Source
     # The ASCII block as a String#delete range. Built from its code points
